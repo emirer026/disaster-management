@@ -15,7 +15,7 @@ class _AppColors {
 ///
 /// Kullanım:
 ///   final credentials = await LoginScreen.show(context);
-///   // credentials: {'username': ..., 'email': ..., 'password': ...}
+///   // credentials: {'username': ..., 'phone': ..., 'password': ...}
 ///   // Kullanıcı geri tuşuyla çıkarsa null döner.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -60,14 +60,14 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _username = TextEditingController();
-  final _email = TextEditingController();
+  final _phone = TextEditingController();
   final _password = TextEditingController();
   bool _obscurePassword = true;
 
   @override
   void dispose() {
     _username.dispose();
-    _email.dispose();
+    _phone.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -76,7 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
     final Map<String, String> credentials = {
       'username': _username.text.trim(),
-      'email': _email.text.trim(),
+      'phone': _phone.text.trim(),
       'password': _password.text,
     };
     if (widget.onLogin != null) {
@@ -190,24 +190,30 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 14),
 
-                    // E-posta
-                    _fieldLabel('E-posta'),
+                    // Telefon
+                    _fieldLabel('Telefon numarası'),
                     TextFormField(
-                      controller: _email,
+                      controller: _phone,
                       style: fieldTextStyle,
-                      decoration: _fieldDecoration(),
-                      keyboardType: TextInputType.emailAddress,
+                      decoration: _fieldDecoration().copyWith(hintText: '05xx xxx xx xx'),
+                      keyboardType: TextInputType.phone,
                       textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.email],
+                      autofillHints: const [AutofillHints.telephoneNumber],
                       validator: (v) {
-                        final t = v?.trim() ?? '';
-                        if (t.isEmpty) return 'E-posta adresini yaz';
-                        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                            .hasMatch(t)) {
-                          return 'Geçerli bir e-posta adresi yaz';
+                        final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                        if (digits.isEmpty) return 'Telefon numaranı yaz';
+                        if (digits.length < 10 || digits.length > 12) {
+                          return 'Geçerli bir telefon numarası yaz';
                         }
                         return null;
                       },
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Text(
+                        'Afet anında konumunu ekiplere iletmek için kullanılır.',
+                        style: TextStyle(fontSize: 13, color: _AppColors.muted),
+                      ),
                     ),
                     const SizedBox(height: 14),
 

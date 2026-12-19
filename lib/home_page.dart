@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'app_state.dart';
+import 'bag.dart';
 import 'models.dart';
 import 'modules.dart';
-import 'screens/hazard_map_screen.dart';
-import 'screens/needs_screen.dart';
 import 'screens/profile_screen.dart';
-import 'screens/responders_screen.dart';
 import 'screens/seasonal_screen.dart';
 import 'screens/status_screen.dart';
 import 'theme.dart';
@@ -15,25 +13,60 @@ import 'widgets.dart';
 /// Her bölümün rengi.
 Color phaseColor(Phase phase) => switch (phase) {
       Phase.before => AppColors.before,
-      Phase.during => AppColors.during,
+      Phase.during => AppColors.emergency,
       Phase.after => AppColors.after,
     };
+
+/// Kart ikonlarının arkasındaki açık renk.
+Color _phaseSoft(Phase phase) => switch (phase) {
+      Phase.before => const Color(0xFFE2EDF2),
+      Phase.during => AppColors.emergencySoft,
+      Phase.after => AppColors.safeSoft,
+    };
+
+String _phaseHint(Phase phase) => switch (phase) {
+      Phase.before => 'Afet gelmeden yapabileceklerin',
+      Phase.during => 'Sakin ol, önce kendini güvene al',
+      Phase.after => 'Toparlanma, yardım ve destek',
+    };
+
+/// Tamamlanma durumu takip edilen uygulamalar. Takip edilmiyorsa null.
+bool? _isDone(String id, AppState s) => switch (id) {
+      'seasonal' => s.seasonalDone.isNotEmpty,
+      'profile' => s.family.isNotEmpty || s.pets.isNotEmpty || s.medicines.isNotEmpty,
+      'simulation' => s.completedPrep.contains('simulation'),
+      'quake_bag' => bagProgress(s).complete,
+      'volunteer' => s.isVolunteer,
+      _ => null,
+    };
+
+/// Kartın altında görünen kısa bilgi.
+String? _moduleNote(String id, AppState s) => switch (id) {
+      'seasonal' => '${Season.fromDate(DateTime.now()).label}: '
+          '${Season.fromDate(DateTime.now()).headline}',
+      'profile' => s.family.isEmpty ? null : '${s.family.length} aile üyesi',
+      'quake_bag' => _bagNote(s),
+      'needs' => s.needs.isEmpty ? null : '${s.needs.length} talep',
+      'hazards' => s.hazards.isEmpty ? null : '${s.hazards.length} işaret',
+      'triage' => s.triageResults.isEmpty ? null : '${s.triageResults.length} triaj gönderildi',
+      'flood_report' => s.floodReports.isEmpty ? null : '${s.floodReports.length} bildirim',
+      _ => null,
+    };
+
+String? _bagNote(AppState s) {
+  final p = bagProgress(s);
+  if (p.expired > 0) return '${p.expired} ürünün tarihi geçti';
+  if (p.expiringSoon > 0) return '${p.expiringSoon} ürünün tarihi yaklaşıyor';
+  if (p.packed == 0) return null;
+  return '%${p.percent} hazır';
+}
 
 void _open(BuildContext context, WidgetBuilder builder) {
   Navigator.of(context).push(MaterialPageRoute(builder: builder));
 }
 
-List<AppModule> _modulesFor(Phase phase, Disaster disaster, {Set<String> except = const {}}) {
-  return appModules
-      .where((m) =>
-          m.phases.contains(phase) && m.disasters.contains(disaster) && !except.contains(m.id))
-      .toList();
-}
-
-/// Ana ekran. Üstte afet türü ve Önce / Anında / Sonra zaman çizgisi.
-/// Her bölüm tek bir soruya cevap verir:
-/// Önce "Hazır mısın?", Anında "Güvende misin?", Sonra "Neye ihtiyacın var?".
-/// Anında bölümünde ekran kararır.
+/// Ana ekran: üstte Önce / Anında / Sonra, altında afet türü,
+/// ortada o bölümün uygulamaları. Bölümler arasında kaydırarak da geçilir.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -54,221 +87,122 @@ class _HomeShellState extends State<HomeShell> {
     appState.setPhase(phase);
     _pages.animateToPage(
       phase.index,
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOutCubic,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
     );
-  }
-
-  Future<void> _pickDisaster() async {
-    final picked = await showModalBottomSheet<Disaster>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text('Afet türü',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-              ),
-            ),
-            for (final d in Disaster.values)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-                leading: Icon(d.icon, color: AppColors.text),
-                title: Text(d.label,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                trailing: d == appState.disaster
-                    ? const Icon(Icons.check, color: AppColors.text)
-                    : null,
-                onTap: () => Navigator.of(sheetContext).pop(d),
-              ),
-            const SizedBox(height: 12),
-          ],
-        ),
-      ),
-    );
-    if (picked != null) appState.setDisaster(picked);
   }
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final dark = state.phase == Phase.during;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 350),
-      color: dark ? AppColors.night : AppColors.background,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 8, 0),
-                child: Row(
-                  children: [
-                    _DisasterButton(disaster: state.disaster, dark: dark, onTap: _pickDisaster),
-                    const Spacer(),
-                    IconButton(
-                      tooltip: 'Profilim',
-                      iconSize: 30,
-                      color: dark ? AppColors.nightText : AppColors.text,
-                      icon: const Icon(Icons.account_circle_outlined),
-                      onPressed: () => _open(context, (_) => const ProfileScreen()),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                child: _PhaseTimeline(current: state.phase, dark: dark, onSelect: _goTo),
-              ),
-              Expanded(
-                child: PageView(
-                  controller: _pages,
-                  onPageChanged: (i) => appState.setPhase(Phase.values[i]),
-                  children: const [_BeforePage(), _DuringPage(), _AfterPage()],
-                ),
-              ),
-            ],
-          ),
-        ),
-        bottomNavigationBar: dark ? null : const _EmergencyBar(),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Üst kısım
-// ---------------------------------------------------------------------------
-
-class _DisasterButton extends StatelessWidget {
-  const _DisasterButton({required this.disaster, required this.dark, required this.onTap});
-
-  final Disaster disaster;
-  final bool dark;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = dark ? AppColors.nightText : AppColors.text;
-    return Semantics(
-      button: true,
-      label: 'Afet türü: ${disaster.label}. Değiştirmek için dokun.',
-      excludeSemantics: true,
-      child: Material(
-        color: dark ? AppColors.nightCard : AppColors.surface,
-        shape: StadiumBorder(
-          side: BorderSide(color: dark ? AppColors.nightCard : AppColors.hairline),
-        ),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 9, 10, 9),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(disaster.icon, size: 18, color: fg),
-                const SizedBox(width: 8),
-                Text(disaster.label,
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: fg)),
-                const SizedBox(width: 2),
-                Icon(Icons.expand_more,
-                    size: 20, color: dark ? AppColors.nightMuted : AppColors.muted),
-              ],
+    final name = state.user?['username'];
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(13, 10, 13, 0),
+              child: _PhaseSelector(current: state.phase, onSelect: _goTo),
             ),
-          ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _DisasterSelector(current: state.disaster, onSelect: state.setDisaster),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 8, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Hazır',
+                            style: TextStyle(
+                                fontSize: 30,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.5,
+                                height: 1.1)),
+                        Text(
+                          name == null ? 'Hoş geldin' : 'Merhaba $name',
+                          style: const TextStyle(fontSize: 15, color: AppColors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Profilim',
+                    iconSize: 34,
+                    icon: const Icon(Icons.account_circle),
+                    onPressed: () => _open(context, (_) => const ProfileScreen()),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: PageView(
+                controller: _pages,
+                onPageChanged: (i) => appState.setPhase(Phase.values[i]),
+                children: [
+                  for (final phase in Phase.values) _PhasePage(phase: phase),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
+      // Anında bölümünde büyük düğmeler zaten var, alttaki çubuk gizlenir.
+      bottomNavigationBar: state.phase == Phase.during ? null : const _EmergencyBar(),
     );
   }
 }
 
-/// Önce, Anında, Sonra: bir çizgi üzerinde üç nokta.
-class _PhaseTimeline extends StatelessWidget {
-  const _PhaseTimeline({required this.current, required this.dark, required this.onSelect});
+// ---------------------------------------------------------------------------
+// Üst seçiciler
+// ---------------------------------------------------------------------------
+
+class _PhaseSelector extends StatelessWidget {
+  const _PhaseSelector({required this.current, required this.onSelect});
 
   final Phase current;
-  final bool dark;
   final ValueChanged<Phase> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    final accent = phaseColor(current);
-    final idle = dark ? AppColors.nightCard : AppColors.track;
     return Row(
       children: [
         for (final phase in Phase.values)
           Expanded(
-            child: Semantics(
-              button: true,
-              selected: phase == current,
-              label: phase.label,
-              excludeSemantics: true,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => onSelect(phase),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Column(
-                    children: [
-                      SizedBox(
-                        height: 20,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                height: 3,
-                                color: phase.index == 0
-                                    ? Colors.transparent
-                                    : (phase.index <= current.index ? accent : idle),
-                              ),
-                            ),
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 250),
-                              width: phase == current ? 20 : 10,
-                              height: phase == current ? 20 : 10,
-                              decoration: BoxDecoration(
-                                color: phase.index <= current.index ? accent : idle,
-                                shape: BoxShape.circle,
-                                border: phase == current
-                                    ? Border.all(
-                                        color: dark ? AppColors.night : AppColors.background,
-                                        width: 4,
-                                      )
-                                    : null,
-                              ),
-                            ),
-                            Expanded(
-                              child: Container(
-                                height: 3,
-                                color: phase.index == Phase.values.length - 1
-                                    ? Colors.transparent
-                                    : (phase.index < current.index ? accent : idle),
-                              ),
-                            ),
-                          ],
+            flex: phase == current ? 19 : 10,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Semantics(
+                button: true,
+                selected: phase == current,
+                child: Material(
+                  color: phase == current ? phaseColor(phase) : Colors.transparent,
+                  shape: StadiumBorder(
+                    side: BorderSide(
+                      color: phase == current ? phaseColor(phase) : AppColors.text,
+                      width: 2,
+                    ),
+                  ),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: () => onSelect(phase),
+                    child: SizedBox(
+                      height: 48,
+                      child: Center(
+                        child: Text(
+                          phase.label,
+                          style: TextStyle(
+                            fontSize: phase == current ? 18 : 15,
+                            fontWeight: FontWeight.w800,
+                            color: phase == current ? Colors.white : AppColors.text,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        phase.label,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: phase == current ? FontWeight.w800 : FontWeight.w600,
-                          color: phase == current
-                              ? (dark ? AppColors.nightText : AppColors.text)
-                              : (dark ? AppColors.nightMuted : AppColors.muted),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -279,99 +213,324 @@ class _PhaseTimeline extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Ortak parçalar
-// ---------------------------------------------------------------------------
+class _DisasterSelector extends StatelessWidget {
+  const _DisasterSelector({required this.current, required this.onSelect});
 
-class _Question extends StatelessWidget {
-  const _Question(this.text, {this.color = AppColors.text});
-
-  final String text;
-  final Color color;
+  final Disaster current;
+  final ValueChanged<Disaster> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: TextStyle(
-        fontSize: 34,
-        height: 1.1,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -0.8,
-        color: color,
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.track,
+        borderRadius: BorderRadius.circular(26),
+      ),
+      child: Row(
+        children: [
+          for (final d in Disaster.values)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: d == current,
+                child: Material(
+                  color: d == current ? AppColors.surface : Colors.transparent,
+                  shape: const StadiumBorder(),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: () => onSelect(d),
+                    child: SizedBox(
+                      height: 42,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(d.icon,
+                              size: 18, color: d == current ? AppColors.text : AppColors.muted),
+                          const SizedBox(width: 6),
+                          Text(
+                            d.label,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: d == current ? FontWeight.w800 : FontWeight.w600,
+                              color: d == current ? AppColors.text : AppColors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
-class _Label extends StatelessWidget {
-  const _Label(this.text, {this.dark = false});
+// ---------------------------------------------------------------------------
+// Bölüm sayfası
+// ---------------------------------------------------------------------------
 
-  final String text;
-  final bool dark;
+class _PhasePage extends StatelessWidget {
+  const _PhasePage({required this.phase});
+
+  final Phase phase;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 26, bottom: 10),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-          color: dark ? AppColors.nightMuted : AppColors.muted,
+    final state = AppScope.of(context);
+    final modules = appModules
+        .where((m) => m.phases.contains(phase) && m.disasters.contains(state.disaster))
+        .toList();
+    final tracked = modules.where((m) => _isDone(m.id, state) != null).toList();
+    final doneCount = tracked.where((m) => _isDone(m.id, state) == true).length;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+          child: Text(
+            _phaseHint(phase),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: phaseColor(phase)),
+          ),
         ),
-      ),
+        if (phase == Phase.during) ...[
+          const _SafetyButtons(),
+          const SizedBox(height: 10),
+        ],
+        if (phase == Phase.before && tracked.isNotEmpty) ...[
+          _ProgressCard(done: doneCount, total: tracked.length),
+          const SizedBox(height: 10),
+        ],
+        LayoutBuilder(
+          builder: (context, box) {
+            final cardWidth = (box.maxWidth - 10) / 2;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final m in modules)
+                  SizedBox(
+                    width: cardWidth,
+                    child: _ModuleCard(
+                      module: m,
+                      phase: phase,
+                      done: _isDone(m.id, state),
+                      note: _moduleNote(m.id, state),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        if (modules.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 20),
+            child: Text('Bu bölümde bu afet için henüz uygulama yok.',
+                style: TextStyle(color: AppColors.muted)),
+          ),
+      ],
     );
   }
 }
 
-/// Açık zeminde satır şeklinde modül.
-class _ModuleRow extends StatelessWidget {
-  const _ModuleRow({required this.module});
+class _ModuleCard extends StatelessWidget {
+  const _ModuleCard({
+    required this.module,
+    required this.phase,
+    required this.done,
+    required this.note,
+  });
 
   final AppModule module;
+  final Phase phase;
+
+  /// true: tamamlandı, false: yapılacak, null: takip edilmiyor.
+  final bool? done;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: AppColors.hairline),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => _open(context, module.builder),
+    final note = this.note;
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppColors.hairline),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => _open(context, module.builder),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 140),
           child: Padding(
             padding: const EdgeInsets.all(14),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: AppColors.track,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(module.icon, color: AppColors.text),
+                Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: _phaseSoft(phase),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(module.icon, color: phaseColor(phase), size: 26),
+                    ),
+                    const Spacer(),
+                    if (done == true)
+                      const Icon(Icons.check_circle, color: AppColors.safe, size: 24),
+                  ],
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(module.title,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 2),
-                      Text(module.subtitle,
-                          style: const TextStyle(fontSize: 13, color: AppColors.muted)),
-                    ],
-                  ),
+                const SizedBox(height: 12),
+                Text(
+                  module.title,
+                  style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, height: 1.15),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.muted),
+                const SizedBox(height: 4),
+                Text(
+                  module.subtitle,
+                  style: const TextStyle(fontSize: 13, color: AppColors.muted, height: 1.3),
+                ),
+                if (note != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    note,
+                    style: TextStyle(
+                        fontSize: 12.5, fontWeight: FontWeight.w700, color: phaseColor(phase)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProgressCard extends StatelessWidget {
+  const _ProgressCard({required this.done, required this.total});
+
+  final int done;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Hazırlık durumun',
+                    style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                const SizedBox(height: 2),
+                Text(
+                  done == total ? 'Hepsi tamam' : '$done / $total tamamlandı',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            width: 110,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: total == 0 ? 0 : done / total,
+                minHeight: 8,
+                color: AppColors.before,
+                backgroundColor: AppColors.track,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Anında bölümünün en üstü: Güvendeyim / Yardım lazım.
+class _SafetyButtons extends StatelessWidget {
+  const _SafetyButtons();
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final reported = state.myStatus == FamilyStatus.safe;
+    return Row(
+      children: [
+        Expanded(
+          child: _BigButton(
+            label: reported ? 'Bildirildi' : 'Güvendeyim',
+            icon: reported ? Icons.check_circle : Icons.verified_user,
+            color: AppColors.safe,
+            onTap: () {
+              state.setMyStatus(reported ? FamilyStatus.unknown : FamilyStatus.safe);
+              showMessage(
+                context,
+                reported
+                    ? 'Güvende bildirimin geri alındı'
+                    : 'Güvende olduğun ailene ve ekiplere bildirildi (demo)',
+              );
+            },
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _BigButton(
+            label: 'Yardım lazım',
+            icon: Icons.warning_amber_rounded,
+            color: AppColors.emergency,
+            onTap: () => _open(context, (_) => const StatusScreen()),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BigButton extends StatelessWidget {
+  const _BigButton({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: SizedBox(
+          height: 96,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, color: Colors.white, size: 30),
+                const Spacer(),
+                Text(label,
+                    style: const TextStyle(
+                        color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
               ],
             ),
           ),
@@ -386,538 +545,25 @@ class _EmergencyBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-        child: FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.emergency),
-          onPressed: () => _open(context, (_) => const StatusScreen()),
-          icon: const Icon(Icons.warning_amber_rounded),
-          label: const Text('Acil durum'),
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Önce: Hazır mısın?
-// ---------------------------------------------------------------------------
-
-class _ReadyItem {
-  const _ReadyItem(this.title, this.subtitle, this.done, this.builder);
-
-  final String title;
-  final String subtitle;
-  final bool done;
-  final WidgetBuilder builder;
-}
-
-class _BeforePage extends StatelessWidget {
-  const _BeforePage();
-
-  @override
-  Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    final season = Season.fromDate(DateTime.now());
-    final items = <_ReadyItem>[
-      _ReadyItem('Aileni ekle', 'Birbirinizin adına bildirim yapın', state.family.isNotEmpty,
-          (_) => const ProfileScreen()),
-      _ReadyItem('İlaç ve evcil hayvan bilgisi', 'Ekipler ve ailen bilsin',
-          state.pets.isNotEmpty || state.medicines.isNotEmpty, (_) => const ProfileScreen()),
-      _ReadyItem('${season.label} hazırlığı', season.headline, state.seasonalDone.isNotEmpty,
-          (_) => const SeasonalScreen()),
-      _ReadyItem('Gönüllü müdahaleci ol', 'Eğitimliysen yakındakilere yardım et',
-          state.isVolunteer, (_) => const VolunteerScreen()),
-    ];
-    final done = items.where((i) => i.done).length;
-    final remaining = items.length - done;
-    final learn = _modulesFor(Phase.before, state.disaster,
-        except: const {'seasonal', 'profile', 'volunteer'});
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-      children: [
-        const _Question('Hazır mısın?'),
-        const SizedBox(height: 18),
-        Panel(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              _ReadinessRing(value: done / items.length),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      remaining == 0 ? 'Hazırsın' : '$remaining adım kaldı',
-                      style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text('Afet gelmeden yapabileceklerin',
-                        style: TextStyle(fontSize: 14, color: AppColors.muted)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        Panel(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            children: [
-              for (var i = 0; i < items.length; i++) ...[
-                if (i > 0) const Divider(indent: 58),
-                _ReadyRow(item: items[i]),
-              ],
-            ],
-          ),
-        ),
-        if (learn.isNotEmpty) ...[
-          const _Label('Öğren'),
-          for (final m in learn) _ModuleRow(module: m),
-        ],
-      ],
-    );
-  }
-}
-
-class _ReadinessRing extends StatelessWidget {
-  const _ReadinessRing({required this.value});
-
-  final double value;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 76,
-      height: 76,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          SizedBox.expand(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: value),
-              duration: const Duration(milliseconds: 600),
-              curve: Curves.easeOutCubic,
-              builder: (context, v, _) => CircularProgressIndicator(
-                value: v,
-                strokeWidth: 8,
-                color: AppColors.before,
-                backgroundColor: AppColors.track,
-                strokeCap: StrokeCap.round,
-              ),
-            ),
-          ),
-          Text('%${(value * 100).round()}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReadyRow extends StatelessWidget {
-  const _ReadyRow({required this.item});
-
-  final _ReadyItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () => _open(context, item.builder),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        child: Row(
-          children: [
-            Icon(
-              item.done ? Icons.check_circle : Icons.radio_button_unchecked,
-              color: item.done ? AppColors.safe : AppColors.border,
-              size: 26,
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.title,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: item.done ? AppColors.muted : AppColors.text,
-                    ),
-                  ),
-                  Text(item.subtitle,
-                      style: const TextStyle(fontSize: 13, color: AppColors.muted)),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: AppColors.muted),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Anında: Güvende misin?
-// ---------------------------------------------------------------------------
-
-class _DuringPage extends StatelessWidget {
-  const _DuringPage();
-
-  @override
-  Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    final tools = _modulesFor(Phase.during, state.disaster);
-    final safeCount = state.family.where((m) => m.status == FamilyStatus.safe).length;
-    final otherCount = state.family.length - safeCount;
-    final reportedSafe = state.myStatus == FamilyStatus.safe;
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-      children: [
-        Text(
-          '${state.disaster.label} anı',
-          style: const TextStyle(
-              fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.during),
-        ),
-        const SizedBox(height: 6),
-        const _Question('Güvende misin?', color: AppColors.nightText),
-        const SizedBox(height: 22),
-        if (reportedSafe)
-          Container(
-            padding: const EdgeInsets.fromLTRB(18, 14, 8, 14),
-            decoration: BoxDecoration(
-              color: AppColors.safe,
-              borderRadius: BorderRadius.circular(22),
-            ),
+    return Material(
+      color: AppColors.emergency,
+      child: InkWell(
+        onTap: () => _open(context, (_) => const StatusScreen()),
+        child: const SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 64,
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.check_circle, color: Colors.white, size: 30),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Text(
-                    'Güvende olduğunu ailene ve ekiplere bildirdik',
-                    style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                ),
-                TextButton(
-                  style: TextButton.styleFrom(foregroundColor: Colors.white),
-                  onPressed: () => state.setMyStatus(FamilyStatus.unknown),
-                  child: const Text('Geri al'),
+                Icon(Icons.warning_amber_rounded, color: Colors.white, size: 28),
+                SizedBox(width: 10),
+                Text(
+                  'Acil durum',
+                  style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900),
                 ),
               ],
             ),
-          )
-        else
-          _BigAction(
-            label: 'Güvendeyim',
-            icon: Icons.verified_user,
-            background: AppColors.safe,
-            foreground: Colors.white,
-            onTap: () => state.setMyStatus(FamilyStatus.safe),
-          ),
-        const SizedBox(height: 10),
-        _BigAction(
-          label: 'Yardım lazım',
-          icon: Icons.warning_amber_rounded,
-          background: AppColors.during,
-          foreground: AppColors.night,
-          onTap: () => _open(context, (_) => const StatusScreen()),
-        ),
-        if (tools.isNotEmpty) ...[
-          const _Label('Araçlar', dark: true),
-          LayoutBuilder(
-            builder: (context, box) {
-              final width = (box.maxWidth - 10) / 2;
-              return Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final m in tools) SizedBox(width: width, child: _DarkTool(module: m)),
-                ],
-              );
-            },
-          ),
-        ],
-        if (state.family.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          Material(
-            color: AppColors.nightCard,
-            borderRadius: BorderRadius.circular(20),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () => _open(context, (_) => const ProfileScreen()),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    const Icon(Icons.groups, color: AppColors.nightText),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Text('Ailem',
-                          style: TextStyle(
-                              color: AppColors.nightText,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700)),
-                    ),
-                    Text('$safeCount güvende',
-                        style: const TextStyle(
-                            color: Color(0xFF7FD1A4), fontWeight: FontWeight.w700)),
-                    if (otherCount > 0) ...[
-                      const SizedBox(width: 12),
-                      Text('$otherCount kontrol et',
-                          style: const TextStyle(
-                              color: Color(0xFFFFB08A), fontWeight: FontWeight.w700)),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _BigAction extends StatelessWidget {
-  const _BigAction({
-    required this.label,
-    required this.icon,
-    required this.background,
-    required this.foreground,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final Color background;
-  final Color foreground;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: background,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: onTap,
-        child: SizedBox(
-          height: 84,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22),
-            child: Row(
-              children: [
-                Icon(icon, size: 32, color: foreground),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(label,
-                      style: TextStyle(
-                          fontSize: 23, fontWeight: FontWeight.w800, color: foreground)),
-                ),
-                Icon(Icons.arrow_forward, color: foreground),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DarkTool extends StatelessWidget {
-  const _DarkTool({required this.module});
-
-  final AppModule module;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.nightCard,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => _open(context, module.builder),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 100),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(module.icon, color: AppColors.during, size: 26),
-                const SizedBox(height: 12),
-                Text(module.title,
-                    style: const TextStyle(
-                        color: AppColors.nightText, fontSize: 15, fontWeight: FontWeight.w700)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Sonra: Neye ihtiyacın var?
-// ---------------------------------------------------------------------------
-
-class _AfterPage extends StatelessWidget {
-  const _AfterPage();
-
-  @override
-  Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    final latest = state.needs.isEmpty ? null : state.needs.first;
-    final others = _modulesFor(Phase.after, state.disaster, except: const {'needs', 'hazards'});
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
-      children: [
-        const _Question('Neye ihtiyacın var?'),
-        const SizedBox(height: 18),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final item in NeedsScreen.items.take(6))
-              ActionChip(
-                label: Text(item),
-                onPressed: () => _open(context, (_) => const NeedsScreen()),
-              ),
-            ActionChip(
-              avatar: const Icon(Icons.add, size: 18),
-              label: const Text('Diğer'),
-              onPressed: () => _open(context, (_) => const NeedsScreen()),
-            ),
-          ],
-        ),
-        if (latest != null) ...[
-          const SizedBox(height: 14),
-          _NeedSummary(request: latest),
-        ],
-        const SizedBox(height: 14),
-        _HazardSummary(count: state.hazards.length),
-        if (others.isNotEmpty) ...[
-          const _Label('Diğer'),
-          for (final m in others) _ModuleRow(module: m),
-        ],
-      ],
-    );
-  }
-}
-
-class _NeedSummary extends StatelessWidget {
-  const _NeedSummary({required this.request});
-
-  final NeedRequest request;
-
-  @override
-  Widget build(BuildContext context) {
-    final step = request.status.index;
-    return Material(
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.hairline),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => _open(context, (_) => const NeedsScreen()),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text('${request.quantity} × ${request.item}',
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                  ),
-                  Text(request.status.label,
-                      style: const TextStyle(color: AppColors.safe, fontWeight: FontWeight.w700)),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  for (var i = 0; i < NeedStatus.values.length; i++)
-                    Expanded(
-                      child: Container(
-                        height: 5,
-                        margin: EdgeInsets.only(right: i == NeedStatus.values.length - 1 ? 0 : 4),
-                        decoration: BoxDecoration(
-                          color: i <= step ? AppColors.safe : AppColors.track,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HazardSummary extends StatelessWidget {
-  const _HazardSummary({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.hairline),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: () => _open(context, (_) => const HazardMapScreen()),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: AppColors.emergencySoft,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(Icons.report_problem, color: AppColors.emergency),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      count == 0 ? 'Çevrende tehlike işareti yok' : 'Çevrende $count tehlike işaretli',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 2),
-                    const Text('Yol çöktü, gaz kaçağı gördüysen işaretle',
-                        style: TextStyle(fontSize: 13, color: AppColors.muted)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right, color: AppColors.muted),
-            ],
           ),
         ),
       ),

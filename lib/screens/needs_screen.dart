@@ -109,7 +109,7 @@ class _NeedsScreenState extends State<NeedsScreen> {
           const SizedBox(height: 12),
           TextField(
             controller: _note,
-            decoration: const InputDecoration(hintText: 'Not (isteğe bağlı): örneğin "4 aylık bebek"'),
+            decoration: const InputDecoration(hintText: 'Not: örneğin "4 aylık bebek"'),
           ),
           const SizedBox(height: 16),
           FilledButton(onPressed: _create, child: const Text('Talep oluştur')),

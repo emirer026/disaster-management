@@ -212,8 +212,7 @@ class FamilyMember {
     required this.name,
     required this.relation,
     this.phone = '',
-    this.canActForMe = true,
-    this.letsMeAct = true,
+    this.verified = false,
     this.status = FamilyStatus.unknown,
     this.plan = FamilyPlan.none,
     this.note = '',
@@ -224,17 +223,36 @@ class FamilyMember {
   final int id;
   final String name;
   final String relation;
+
+  /// Boşsa kişinin telefonu yok (örneğin küçük çocuk ya da yaşlı).
   final String phone;
 
-  /// Bu kişi benim adıma durum ve karar bildirebilir mi?
-  bool canActForMe;
+  /// Telefon numarası doğrulama koduyla onaylandı mı?
+  final bool verified;
 
-  /// Bu kişi bana kendi adına karar verme yetkisi verdi mi?
-  bool letsMeAct;
+  bool get hasPhone => phone.isNotEmpty;
 
   FamilyStatus status;
   FamilyPlan plan;
   String note;
   String? updatedBy;
   DateTime? updatedAt;
+}
+
+/// Telefon numarası geçerli mi? Boşluk, tire gibi işaretler yok sayılır.
+bool isValidPhone(String text) {
+  final digits = text.replaceAll(RegExp(r'\D'), '');
+  return digits.length >= 10 && digits.length <= 12;
+}
+
+// ---------------- Deprem çantası ----------------
+
+/// Hanede yaşayanlar. Deprem çantası listesi buna göre hesaplanır.
+class Household {
+  int adults = 1;
+  int children = 0;
+  int babies = 0;
+  int elderly = 0;
+
+  int get people => adults + children + babies + elderly;
 }

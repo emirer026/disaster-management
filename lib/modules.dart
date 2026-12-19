@@ -7,6 +7,8 @@ import 'screens/first_aid_screen.dart';
 import 'screens/flood_report_screen.dart';
 import 'screens/hazard_map_screen.dart';
 import 'screens/nearby_screen.dart';
+import 'screens/prep_screens.dart';
+import 'screens/quake_bag_screen.dart';
 import 'screens/needs_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/responders_screen.dart';
@@ -44,9 +46,27 @@ final List<AppModule> appModules = [
     title: 'Gönüllü müdahaleci ol',
     subtitle: 'Eğitimliysen yakındakilere yardım et',
     icon: Icons.volunteer_activism,
-    phases: const {Phase.before},
+    phases: const {Phase.after},
     disasters: allDisasters,
     builder: (_) => const VolunteerScreen(),
+  ),
+  AppModule(
+    id: 'simulation',
+    title: 'Deprem simülasyonu',
+    subtitle: 'Deprem anında ne yapacağını dene',
+    icon: Icons.play_circle_outline,
+    phases: const {Phase.before},
+    disasters: const {Disaster.earthquake},
+    builder: (_) => const SimulationScreen(),
+  ),
+  AppModule(
+    id: 'quake_bag',
+    title: 'Akıllı deprem çantası',
+    subtitle: 'Hanene göre hazır liste',
+    icon: Icons.backpack,
+    phases: const {Phase.before},
+    disasters: const {Disaster.earthquake},
+    builder: (_) => const QuakeBagScreen(),
   ),
   AppModule(
     id: 'car_escape',

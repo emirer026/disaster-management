@@ -80,7 +80,7 @@ class _FloodReportScreenState extends State<FloodReportScreen> {
           TextField(
             controller: _note,
             decoration: const InputDecoration(
-                hintText: 'Not (isteğe bağlı): örneğin "alt geçit doldu"'),
+                hintText: 'Not: örneğin "alt geçit doldu"'),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(

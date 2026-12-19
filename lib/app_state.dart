@@ -11,6 +11,8 @@ class AppState extends ChangeNotifier {
   Disaster disaster = Disaster.earthquake;
 
   // Profil
+  /// Konum kapalıysa ekiplerin kullanacağı ev adresi.
+  String address = '';
   final List<Pet> pets = [];
   final List<Medicine> medicines = [];
   bool shareProfile = true;
@@ -22,6 +24,7 @@ class AppState extends ChangeNotifier {
       name: 'Ayşe',
       relation: 'Anne',
       phone: '0555 000 00 00',
+      verified: true,
       status: FamilyStatus.noPhone,
       plan: FamilyPlan.goToGathering,
       note: 'Telefonu evde kaldı, Kent Parkı\'na gidiyor.',
@@ -33,6 +36,14 @@ class AppState extends ChangeNotifier {
   // Benim durumum (afet anında)
   FamilyStatus myStatus = FamilyStatus.unknown;
   DateTime? myStatusAt;
+
+  // Akıllı deprem çantası
+  final Household household = Household();
+  final Set<String> bagPacked = {};
+  final Map<String, DateTime> bagExpiry = {};
+
+  // Tamamlanan hazırlık uygulamaları (simülasyon, deprem çantası...)
+  final Set<String> completedPrep = {};
 
   // Mevsimsel hazırlık listesinde işaretlenenler
   final Set<String> seasonalDone = {};
@@ -80,6 +91,11 @@ class AppState extends ChangeNotifier {
   }
 
   // ---- Profil ----
+  void setAddress(String value) {
+    address = value;
+    notifyListeners();
+  }
+
   void addPet(Pet pet) {
     pets.add(pet);
     notifyListeners();
@@ -112,6 +128,36 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---- Deprem çantası ----
+  void updateHousehold({int? adults, int? children, int? babies, int? elderly}) {
+    if (adults != null) household.adults = adults;
+    if (children != null) household.children = children;
+    if (babies != null) household.babies = babies;
+    if (elderly != null) household.elderly = elderly;
+    notifyListeners();
+  }
+
+  void toggleBagItem(String id) {
+    if (!bagPacked.remove(id)) bagPacked.add(id);
+    notifyListeners();
+  }
+
+  void setBagExpiry(String id, DateTime date) {
+    bagExpiry[id] = date;
+    notifyListeners();
+  }
+
+  void clearBagExpiry(String id) {
+    bagExpiry.remove(id);
+    notifyListeners();
+  }
+
+  // ---- Hazırlık uygulamaları ----
+  void togglePrep(String id) {
+    if (!completedPrep.remove(id)) completedPrep.add(id);
+    notifyListeners();
+  }
+
   // ---- Mevsimsel hazırlık ----
   void toggleSeasonal(String item) {
     if (!seasonalDone.remove(item)) seasonalDone.add(item);
@@ -129,11 +175,6 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setCanActForMe(FamilyMember member, bool value) {
-    member.canActForMe = value;
-    notifyListeners();
-  }
-
   /// Aile üyesi adına durum, karar ya da not bildirir.
   void updateFamilyMember(
     FamilyMember member, {
@@ -141,7 +182,6 @@ class AppState extends ChangeNotifier {
     FamilyPlan? plan,
     String? note,
   }) {
-    if (!member.letsMeAct) return;
     if (status != null) member.status = status;
     if (plan != null) member.plan = plan;
     if (note != null) member.note = note;

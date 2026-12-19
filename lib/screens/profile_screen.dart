@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
-import 'family_screen.dart';
 import '../main.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'family_screen.dart';
 
-/// Profil: aile, evcil hayvanlar ve ilaçlar. Paylaşım açıksa afet anında
-/// kurtarma ekipleri ve aile bu bilgileri görür.
+/// Profil: kişisel bilgiler, adres, aile, evcil hayvanlar ve ilaçlar.
+/// Bu bilgiler afet anında AFAD ekipleri tarafından görülebilir.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -31,7 +31,7 @@ class ProfileScreen extends StatelessWidget {
       builder: (_) => const _TwoFieldDialog(
         title: 'İlaç ekle',
         firstLabel: 'İlacın adı',
-        secondLabel: 'Doz ve saat (isteğe bağlı)',
+        secondLabel: 'Doz ve saat',
         secondRequired: false,
       ),
     );
@@ -39,111 +39,363 @@ class ProfileScreen extends StatelessWidget {
     appState.addMedicine(Medicine(name: values[0], dose: values[1]));
   }
 
+  Future<void> _editAddress(BuildContext context) async {
+    final controller = TextEditingController(text: appState.address);
+    final address = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Ev adresi'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Konumun kapalıysa ya da telefonun yanında değilse ekipler bu adresi kullanır.',
+              style: TextStyle(fontSize: 14, color: AppColors.muted, height: 1.4),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              maxLines: 3,
+              keyboardType: TextInputType.streetAddress,
+              decoration: const InputDecoration(
+                hintText: 'Mahalle, sokak, bina no, daire, ilçe',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: const Text('Kaydet'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (address == null) return;
+    appState.setAddress(address);
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final user = state.user;
+    final name = user?['username'] ?? 'Misafir';
+    final phone = user?['phone'] ?? '';
+    final initial = name.isEmpty ? '?' : name.substring(0, 1).toUpperCase();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Profilim')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
+          // Kişi kartı
           Panel(
+            padding: const EdgeInsets.all(18),
             child: Row(
               children: [
-                const CircleAvatar(
-                  radius: 26,
+                CircleAvatar(
+                  radius: 30,
                   backgroundColor: AppColors.text,
-                  child: Icon(Icons.person, color: Colors.white),
+                  child: Text(initial,
+                      style: const TextStyle(
+                          color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(user?['username'] ?? 'Misafir',
-                          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-                      Text(user?['email'] ?? '', style: const TextStyle(color: AppColors.muted)),
+                      Text(name,
+                          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+                      Text(phone.isEmpty ? 'Telefon eklenmedi' : phone,
+                          style: const TextStyle(color: AppColors.muted)),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          Panel(
-            padding: EdgeInsets.zero,
-            child: SwitchListTile(
-              title: const Text('Afet anında paylaş',
-                  style: TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: const Text('Kurtarma ekipleri ve ailem evcil hayvanlarımı ve ilaçlarımı görsün'),
-              value: state.shareProfile,
-              onChanged: state.setShareProfile,
-            ),
-          ),
-          const SectionTitle('Ailem'),
-          const Text(
-            'Aile üyeleri birbirinin adına durum ve karar bildirebilir. '
-            'Biri telefonunu evde unuttuysa onun yerine sen bildirirsin.',
-            style: TextStyle(color: AppColors.muted),
-          ),
           const SizedBox(height: 10),
-          for (final member in state.family) FamilyMemberTile(member: member),
-          OutlinedButton.icon(
-            onPressed: () => showAddFamilyDialog(context),
-            icon: const Icon(Icons.group_add),
-            label: const Text('Aile üyesi ekle'),
-          ),
-          const SectionTitle('Evcil hayvanlarım'),
-          if (state.pets.isEmpty)
-            const Text('Henüz eklemedin.', style: TextStyle(color: AppColors.muted)),
-          for (final pet in state.pets)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.pets),
-              title: Text(pet.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text(pet.kind),
-              trailing: IconButton(
-                tooltip: 'Sil',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => state.removePet(pet),
-              ),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE2EDF2),
+              borderRadius: BorderRadius.circular(16),
             ),
-          OutlinedButton.icon(
-            onPressed: () => _addPet(context),
-            icon: const Icon(Icons.add),
-            label: const Text('Evcil hayvan ekle'),
-          ),
-          const SectionTitle('İlaçlarım'),
-          if (state.medicines.isEmpty)
-            const Text('Henüz eklemedin.', style: TextStyle(color: AppColors.muted)),
-          for (final med in state.medicines)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.local_pharmacy),
-              title: Text(med.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: med.dose.isEmpty ? null : Text(med.dose),
-              trailing: IconButton(
-                tooltip: 'Sil',
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => state.removeMedicine(med),
-              ),
+            child: const Row(
+              children: [
+                Icon(Icons.shield_outlined, color: AppColors.info),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Bilgilerin afet anında AFAD ekipleri tarafından görülebilir.',
+                    style: TextStyle(color: AppColors.info, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
             ),
-          OutlinedButton.icon(
-            onPressed: () => _addMedicine(context),
-            icon: const Icon(Icons.add),
-            label: const Text('İlaç ekle'),
           ),
+
+          // Konum ve adres
+          const _SectionHeader('Adres'),
+          _SectionCard(
+            children: [
+              _ItemRow(
+                icon: Icons.home_outlined,
+                title: 'Ev adresi',
+                subtitle: state.address.isEmpty ? 'Adresini ekle' : state.address,
+                highlight: state.address.isEmpty,
+                trailing: const Icon(Icons.edit_outlined, color: AppColors.muted),
+                onTap: () => _editAddress(context),
+              ),
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(
+              'Konumun kapalıysa ekipler bu adresi kullanır.',
+              style: TextStyle(fontSize: 13, color: AppColors.muted),
+            ),
+          ),
+
+          // Aile
+          _SectionHeader('Ailem', count: state.family.length),
+          _SectionCard(
+            children: [
+              for (final member in state.family)
+                _ItemRow(
+                  icon: member.status.icon,
+                  iconColor: member.status.color,
+                  title: '${member.name} (${member.relation})',
+                  subtitle: [
+                    member.hasPhone ? member.phone : 'Telefonu yok',
+                    member.status.label,
+                  ].join(' · '),
+                  trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => FamilyMemberScreen(member: member)),
+                  ),
+                ),
+              _AddRow(
+                label: 'Aile üyesi ekle',
+                icon: Icons.group_add,
+                onTap: () => showAddFamilyDialog(context),
+              ),
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(
+              'Aile üyeleri birbirinin adına durum bildirebilir. Telefonunu evde unutan '
+              'biri için sen bildirirsin.',
+              style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.4),
+            ),
+          ),
+
+          // Evcil hayvanlar
+          _SectionHeader('Evcil hayvanlarım', count: state.pets.length),
+          _SectionCard(
+            children: [
+              for (final pet in state.pets)
+                _ItemRow(
+                  icon: Icons.pets,
+                  title: pet.name,
+                  subtitle: pet.kind,
+                  trailing: IconButton(
+                    tooltip: 'Sil',
+                    icon: const Icon(Icons.delete_outline, color: AppColors.muted),
+                    onPressed: () => state.removePet(pet),
+                  ),
+                ),
+              _AddRow(
+                label: 'Evcil hayvan ekle',
+                icon: Icons.add,
+                onTap: () => _addPet(context),
+              ),
+            ],
+          ),
+
+          // İlaçlar
+          _SectionHeader('İlaçlarım', count: state.medicines.length),
+          _SectionCard(
+            children: [
+              for (final med in state.medicines)
+                _ItemRow(
+                  icon: Icons.medication,
+                  title: med.name,
+                  subtitle: med.dose.isEmpty ? 'Doz yazılmadı' : med.dose,
+                  trailing: IconButton(
+                    tooltip: 'Sil',
+                    icon: const Icon(Icons.delete_outline, color: AppColors.muted),
+                    onPressed: () => state.removeMedicine(med),
+                  ),
+                ),
+              _AddRow(
+                label: 'İlaç ekle',
+                icon: Icons.add,
+                onTap: () => _addMedicine(context),
+              ),
+            ],
+          ),
+
           const SizedBox(height: 28),
-          TextButton(
-            onPressed: () => Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const LoginGate()),
-              (route) => false,
+          Center(
+            child: TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: AppColors.emergency),
+              onPressed: () => Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => const LoginGate()),
+                (route) => false,
+              ),
+              icon: const Icon(Icons.logout),
+              label: const Text('Çıkış yap',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             ),
-            child: const Text('Çıkış yap'),
           ),
-          const NoteText('Bilgiler şimdilik yalnızca bu telefonda tutuluyor.'),
         ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Parçalar
+// ---------------------------------------------------------------------------
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.title, {this.count});
+
+  final String title;
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = this.count;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 26, 4, 10),
+      child: Row(
+        children: [
+          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          if (count != null && count > 0) ...[
+            const SizedBox(width: 8),
+            Tag('$count'),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Beyaz kart içinde, aralarında çizgi olan satırlar.
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Panel(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const Divider(indent: 60),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ItemRow extends StatelessWidget {
+  const _ItemRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.iconColor = AppColors.text,
+    this.trailing,
+    this.onTap,
+    this.highlight = false,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  /// Eksik bilgiyi vurgular (örneğin adres girilmemişse).
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final trailing = this.trailing;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        child: Row(
+          children: [
+            SizedBox(width: 30, child: Icon(icon, color: iconColor, size: 26)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: highlight ? AppColors.emergency : AppColors.muted,
+                      fontWeight: highlight ? FontWeight.w700 : FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (trailing != null) trailing else const SizedBox(width: 8),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AddRow extends StatelessWidget {
+  const _AddRow({required this.label, required this.icon, required this.onTap});
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Row(
+          children: [
+            SizedBox(width: 30, child: Icon(icon, color: AppColors.info, size: 24)),
+            const SizedBox(width: 14),
+            Text(label,
+                style: const TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.info)),
+          ],
+        ),
       ),
     );
   }
