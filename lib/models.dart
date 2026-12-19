@@ -206,6 +206,33 @@ enum FamilyPlan {
   final String label;
 }
 
+/// Hızlı seçim için sık görülen hastalık ve sağlık durumları.
+const List<String> commonConditions = [
+  'Diyabet',
+  'Kalp hastalığı',
+  'Yüksek tansiyon',
+  'Astım / KOAH',
+  'Epilepsi',
+  'Böbrek hastalığı (diyaliz)',
+  'Ciddi alerji',
+  'Hareket kısıtlılığı',
+  'Görme engeli',
+  'İşitme engeli',
+  'Hamilelik',
+];
+
+/// Aile üyesinin yaş grubu. Deprem çantası listesi buna göre hesaplanır.
+enum AgeGroup {
+  adult('Yetişkin', Icons.person),
+  child('Çocuk', Icons.child_care),
+  baby('Bebek', Icons.child_friendly),
+  elderly('Yaşlı', Icons.elderly);
+
+  const AgeGroup(this.label, this.icon);
+  final String label;
+  final IconData icon;
+}
+
 class FamilyMember {
   FamilyMember({
     required this.id,
@@ -213,16 +240,22 @@ class FamilyMember {
     required this.relation,
     this.phone = '',
     this.verified = false,
+    this.ageGroup = AgeGroup.adult,
+    this.livesWithMe = true,
+    List<String> conditions = const [],
     this.status = FamilyStatus.unknown,
     this.plan = FamilyPlan.none,
     this.note = '',
     this.updatedBy,
     this.updatedAt,
-  });
+  }) : conditions = List.of(conditions);
 
   final int id;
   final String name;
   final String relation;
+
+  /// Hastalıklar ve sağlık durumu (diyabet, hamilelik...). Ekipler müdahalede kullanır.
+  final List<String> conditions;
 
   /// Boşsa kişinin telefonu yok (örneğin küçük çocuk ya da yaşlı).
   final String phone;
@@ -231,6 +264,11 @@ class FamilyMember {
   final bool verified;
 
   bool get hasPhone => phone.isNotEmpty;
+
+  final AgeGroup ageGroup;
+
+  /// Aynı evde mi yaşıyoruz? Deprem çantası yalnızca aynı evdekileri sayar.
+  final bool livesWithMe;
 
   FamilyStatus status;
   FamilyPlan plan;
@@ -247,12 +285,193 @@ bool isValidPhone(String text) {
 
 // ---------------- Deprem çantası ----------------
 
-/// Hanede yaşayanlar. Deprem çantası listesi buna göre hesaplanır.
+/// Hanede yaşayanlar. Profildeki aileden hesaplanır; deprem çantası buna göre çıkar.
 class Household {
-  int adults = 1;
-  int children = 0;
-  int babies = 0;
-  int elderly = 0;
+  const Household({this.adults = 1, this.children = 0, this.babies = 0, this.elderly = 0});
+
+  final int adults;
+  final int children;
+  final int babies;
+  final int elderly;
 
   int get people => adults + children + babies + elderly;
+}
+
+// ---------------- Anlık bildirimler (afet anı) ----------------
+
+/// Afet anında tek dokunuşla gönderilen bildirim.
+class QuickReport {
+  const QuickReport(
+    this.id,
+    this.title,
+    this.subtitle,
+    this.icon,
+    this.color, {
+    this.urgent = false,
+    this.advice = const [],
+  });
+
+  final String id;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+
+  /// Acil yardım gerektiren bildirim mi?
+  final bool urgent;
+
+  /// Bildirimden sonra kişiye gösterilecek kısa öneriler.
+  final List<String> advice;
+
+  bool get isSafe => id == 'safe';
+}
+
+class SentReport {
+  SentReport(this.report, this.time);
+  final QuickReport report;
+  final DateTime time;
+}
+
+const QuickReport _injured = QuickReport(
+  'injured',
+  'Yaralıyım',
+  'Tıbbi yardım lazım',
+  Icons.healing,
+  AppColors.emergency,
+  urgent: true,
+  advice: [
+    'Kanayan yere temiz bir bezle bastır.',
+    'Hareket edemiyorsan olduğun yerde kal; ekipler konumunu görüyor.',
+  ],
+);
+
+const Map<Disaster, List<QuickReport>> quickReports = {
+  Disaster.earthquake: [
+    QuickReport('safe', 'Binadan çıktım', 'Güvendeyim', Icons.directions_walk, AppColors.safe),
+    QuickReport(
+      'trapped',
+      'Sıkıştım',
+      'Enkaz altındayım',
+      Icons.warning_amber_rounded,
+      AppColors.emergency,
+      urgent: true,
+      advice: [
+        'Düdük çal ya da bir boruya, duvara vur.',
+        'Sürekli bağırıp enerjini tüketme; ses duyunca seslen.',
+        'Ağzını ve burnunu bir bezle kapat.',
+        'Telefonunun ışığını ve şarjını idareli kullan.',
+      ],
+    ),
+    QuickReport(
+      'collapsed',
+      'Bina yıkıldı',
+      'Bulunduğum bina',
+      Icons.domain_disabled,
+      AppColors.emergency,
+      urgent: true,
+      advice: [
+        'Yıkılan binaya yaklaşma; artçı sarsıntılar olabilir.',
+        'İçeride kalan biri varsa "Biri enkaz altında" bildir.',
+      ],
+    ),
+    _injured,
+    QuickReport(
+      'someone_trapped',
+      'Biri enkaz altında',
+      'Yakınımda ses var',
+      Icons.person_search,
+      AppColors.emergency,
+      urgent: true,
+      advice: [
+        'Kendini tehlikeye atarak enkaza girme.',
+        'Sesin geldiği yeri aklında tut, ekiplere tarif et.',
+      ],
+    ),
+    QuickReport(
+      'gas_fire',
+      'Gaz kaçağı ya da yangın',
+      'Çevremde',
+      Icons.local_fire_department,
+      AppColors.warning,
+      advice: ['Elektrik düğmelerine dokunma, alandan uzaklaş.'],
+    ),
+  ],
+  Disaster.flood: [
+    QuickReport('safe', 'Güvendeyim', 'Yüksek bir yerdeyim', Icons.verified_user, AppColors.safe),
+    QuickReport(
+      'water_trapped',
+      'Suyla mahsur kaldım',
+      'Çıkamıyorum',
+      Icons.water_drop,
+      AppColors.emergency,
+      urgent: true,
+      advice: [
+        'Binanın en yüksek katına ya da çatıya çık.',
+        'Elektrik prizlerinden ve kablolardan uzak dur.',
+      ],
+    ),
+    QuickReport(
+      'car_trapped',
+      'Araçta mahsurum',
+      'Su yükseliyor',
+      Icons.directions_car,
+      AppColors.emergency,
+      urgent: true,
+      advice: ['Kemerini çöz, camı aç ya da kır.', 'Camdan çıkıp aracın tavanına çık.'],
+    ),
+    _injured,
+    QuickReport(
+      'rising',
+      'Su yükseliyor',
+      'Bulunduğum sokakta',
+      Icons.trending_up,
+      AppColors.warning,
+      advice: ['Yüksek bir yere geç, akan suya yürüyerek girme.'],
+    ),
+  ],
+  Disaster.fire: [
+    QuickReport('safe', 'Güvendeyim', 'Yangından uzaktayım', Icons.verified_user, AppColors.safe),
+    QuickReport(
+      'fire_trapped',
+      'Yangının içinde kaldım',
+      'Çıkış yok',
+      Icons.local_fire_department,
+      AppColors.emergency,
+      urgent: true,
+      advice: [
+        'Kapının altını ıslak bir bezle kapat.',
+        'Yere yakın kal, pencereden görünmeye çalış.',
+      ],
+    ),
+    QuickReport(
+      'smoke',
+      'Dumandan etkilendim',
+      'Nefes almakta zorlanıyorum',
+      Icons.air,
+      AppColors.emergency,
+      urgent: true,
+      advice: ['Temiz havaya çık, ağzını ve burnunu ıslak bezle kapat.'],
+    ),
+    _injured,
+    QuickReport(
+      'approaching',
+      'Yangın yaklaşıyor',
+      'Evime ya da sokağıma',
+      Icons.warning_amber_rounded,
+      AppColors.warning,
+      advice: ['Rüzgârı arkana alarak uzaklaş, tahliye denirse bekleme.'],
+    ),
+  ],
+};
+
+// ---------------- Gönüllü müdahaleci ----------------
+
+/// Beceri belgesinin durumu.
+enum CertStatus {
+  none('Belge yok'),
+  pending('İnceleniyor'),
+  verified('Doğrulandı');
+
+  const CertStatus(this.label);
+  final String label;
 }

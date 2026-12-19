@@ -5,7 +5,7 @@ import 'bag.dart';
 import 'models.dart';
 import 'modules.dart';
 import 'screens/profile_screen.dart';
-import 'screens/seasonal_screen.dart';
+import 'screens/quake_bag_screen.dart';
 import 'screens/status_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -32,7 +32,6 @@ String _phaseHint(Phase phase) => switch (phase) {
 
 /// Tamamlanma durumu takip edilen uygulamalar. Takip edilmiyorsa null.
 bool? _isDone(String id, AppState s) => switch (id) {
-      'seasonal' => s.seasonalDone.isNotEmpty,
       'profile' => s.family.isNotEmpty || s.pets.isNotEmpty || s.medicines.isNotEmpty,
       'simulation' => s.completedPrep.contains('simulation'),
       'quake_bag' => bagProgress(s).complete,
@@ -42,10 +41,11 @@ bool? _isDone(String id, AppState s) => switch (id) {
 
 /// Kartın altında görünen kısa bilgi.
 String? _moduleNote(String id, AppState s) => switch (id) {
-      'seasonal' => '${Season.fromDate(DateTime.now()).label}: '
-          '${Season.fromDate(DateTime.now()).headline}',
       'profile' => s.family.isEmpty ? null : '${s.family.length} aile üyesi',
       'quake_bag' => _bagNote(s),
+      'volunteer' => s.isVolunteer
+          ? (s.volunteerAvailable ? 'Müsaitsin' : 'Şu an müsait değilsin')
+          : null,
       'needs' => s.needs.isEmpty ? null : '${s.needs.length} talep',
       'hazards' => s.hazards.isEmpty ? null : '${s.hazards.length} işaret',
       'triage' => s.triageResults.isEmpty ? null : '${s.triageResults.length} triaj gönderildi',
@@ -130,6 +130,7 @@ class _HomeShellState extends State<HomeShell> {
                       ],
                     ),
                   ),
+                  const _NotificationButton(),
                   IconButton(
                     tooltip: 'Profilim',
                     iconSize: 34,
@@ -286,6 +287,7 @@ class _PhasePage extends StatelessWidget {
         .toList();
     final tracked = modules.where((m) => _isDone(m.id, state) != null).toList();
     final doneCount = tracked.where((m) => _isDone(m.id, state) == true).length;
+    final alerts = expiryAlerts(state);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -298,7 +300,11 @@ class _PhasePage extends StatelessWidget {
           ),
         ),
         if (phase == Phase.during) ...[
-          const _SafetyButtons(),
+          const _QuickReports(),
+          const SizedBox(height: 16),
+        ],
+        if (phase == Phase.before && alerts.isNotEmpty) ...[
+          _AlertCard(alerts: alerts),
           const SizedBox(height: 10),
         ],
         if (phase == Phase.before && tracked.isNotEmpty) ...[
@@ -326,7 +332,7 @@ class _PhasePage extends StatelessWidget {
             );
           },
         ),
-        if (modules.isEmpty)
+        if (modules.isEmpty && phase != Phase.during)
           const Padding(
             padding: EdgeInsets.only(top: 20),
             child: Text('Bu bölümde bu afet için henüz uygulama yok.',
@@ -458,81 +464,310 @@ class _ProgressCard extends StatelessWidget {
   }
 }
 
-/// Anında bölümünün en üstü: Güvendeyim / Yardım lazım.
-class _SafetyButtons extends StatelessWidget {
-  const _SafetyButtons();
+/// Anında bölümü: tek dokunuşla anlık bildirim (binadan çıktım, sıkıştım...).
+class _QuickReports extends StatelessWidget {
+  const _QuickReports();
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final reported = state.myStatus == FamilyStatus.safe;
-    return Row(
+    final reports = quickReports[state.disaster] ?? const <QuickReport>[];
+    final safe = reports.where((r) => r.isSafe).toList();
+    final others = reports.where((r) => !r.isSafe).toList();
+    final last = state.sentReports.isEmpty ? null : state.sentReports.first;
+    final earlier = state.sentReports.skip(1).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: _BigButton(
-            label: reported ? 'Bildirildi' : 'Güvendeyim',
-            icon: reported ? Icons.check_circle : Icons.verified_user,
-            color: AppColors.safe,
-            onTap: () {
-              state.setMyStatus(reported ? FamilyStatus.unknown : FamilyStatus.safe);
-              showMessage(
-                context,
-                reported
-                    ? 'Güvende bildirimin geri alındı'
-                    : 'Güvende olduğun ailene ve ekiplere bildirildi (demo)',
-              );
-            },
-          ),
+        if (last != null) ...[
+          _LastReportCard(sent: last),
+          const SizedBox(height: 14),
+        ],
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
+          child: Text('Tek dokunuşla bildir. Konumun otomatik eklenir.',
+              style: TextStyle(fontSize: 14, color: AppColors.muted)),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _BigButton(
-            label: 'Yardım lazım',
-            icon: Icons.warning_amber_rounded,
-            color: AppColors.emergency,
-            onTap: () => _open(context, (_) => const StatusScreen()),
-          ),
+        for (final r in safe) ...[
+          _ReportButton(report: r, wide: true),
+          const SizedBox(height: 10),
+        ],
+        LayoutBuilder(
+          builder: (context, box) {
+            final width = (box.maxWidth - 10) / 2;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final r in others) SizedBox(width: width, child: _ReportButton(report: r)),
+              ],
+            );
+          },
         ),
+        if (earlier.isNotEmpty) ...[
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 18, 4, 8),
+            child: Text('Önceki bildirimlerin',
+                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.muted)),
+          ),
+          for (final sent in earlier)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+              child: Row(
+                children: [
+                  Icon(sent.report.icon, size: 18, color: sent.report.color),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(sent.report.title)),
+                  Text(formatClock(sent.time), style: const TextStyle(color: AppColors.muted)),
+                ],
+              ),
+            ),
+        ],
       ],
     );
   }
 }
 
-class _BigButton extends StatelessWidget {
-  const _BigButton({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.onTap,
-  });
+class _ReportButton extends StatelessWidget {
+  const _ReportButton({required this.report, this.wide = false});
 
-  final String label;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
+  final QuickReport report;
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
+    final title = Text(
+      report.title,
+      style: TextStyle(
+          color: Colors.white, fontSize: wide ? 21 : 17, fontWeight: FontWeight.w800, height: 1.15),
+    );
+    final subtitle = Text(
+      report.subtitle,
+      style: const TextStyle(color: Colors.white70, fontSize: 13),
+    );
+    return Semantics(
+      button: true,
+      label: '${report.title} bildir',
+      excludeSemantics: true,
+      child: Material(
+        color: report.color,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () {
+            appState.sendReport(report);
+            showMessage(
+                context, '"${report.title}" bildirildi. Konumun AFAD\'a ve ailene gitti (demo)');
+          },
+          child: SizedBox(
+            height: wide ? 80 : 116,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: wide
+                  ? Row(
+                      children: [
+                        Icon(report.icon, color: Colors.white, size: 32),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [title, subtitle],
+                          ),
+                        ),
+                        const Icon(Icons.send, color: Colors.white),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(report.icon, color: Colors.white, size: 28),
+                        const Spacer(),
+                        title,
+                        const SizedBox(height: 2),
+                        subtitle,
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LastReportCard extends StatelessWidget {
+  const _LastReportCard({required this.sent});
+
+  final SentReport sent;
+
+  @override
+  Widget build(BuildContext context) {
+    final report = sent.report;
+    final background = report.isSafe
+        ? AppColors.safeSoft
+        : (report.urgent ? AppColors.emergencySoft : AppColors.warningSoft);
+    return Panel(
+      color: background,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.check_circle, color: report.color, size: 28),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${report.title} bildirildi, ${formatClock(sent.time)}',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    Text(
+                      report.urgent
+                          ? 'Konumun ve profil bilgilerin AFAD ekiplerine ve ailene iletildi (demo).'
+                          : 'Konumun ailene ve AFAD ekiplerine iletildi (demo).',
+                      style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: () => appState.cancelReport(sent),
+                child: const Text('Geri al'),
+              ),
+            ],
+          ),
+          if (report.advice.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            const Text('Bu sırada:', style: TextStyle(fontWeight: FontWeight.w800)),
+            for (final a in report.advice) BulletLine(a),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Bildirimler
+// ---------------------------------------------------------------------------
+
+class _NotificationButton extends StatelessWidget {
+  const _NotificationButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final alerts = expiryAlerts(AppScope.of(context));
+    return IconButton(
+      tooltip: 'Bildirimler',
+      iconSize: 30,
+      onPressed: () => _showAlerts(context, alerts),
+      icon: Badge(
+        isLabelVisible: alerts.isNotEmpty,
+        backgroundColor: AppColors.emergency,
+        label: Text('${alerts.length}'),
+        child: Icon(alerts.isEmpty ? Icons.notifications_none : Icons.notifications_active),
+      ),
+    );
+  }
+}
+
+void _showAlerts(BuildContext context, List<ExpiryAlert> alerts) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: AppColors.surface,
+    builder: (sheetContext) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        children: [
+          const Text('Bildirimler', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          if (alerts.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text('Yeni bildirim yok.', style: TextStyle(color: AppColors.muted)),
+            ),
+          for (final a in alerts) _AlertTile(alert: a),
+          if (alerts.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(sheetContext).pop();
+                _open(context, (_) => const QuakeBagScreen());
+              },
+              child: const Text('Deprem çantasını aç'),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+class _AlertTile extends StatelessWidget {
+  const _AlertTile({required this.alert});
+
+  final ExpiryAlert alert;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = alert.expired ? AppColors.emergency : AppColors.warning;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Icon(alert.expired ? Icons.error_outline : Icons.schedule, color: color),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(alert.message,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(width: 8),
+          Text(formatDate(alert.date), style: const TextStyle(color: AppColors.muted)),
+        ],
+      ),
+    );
+  }
+}
+
+class _AlertCard extends StatelessWidget {
+  const _AlertCard({required this.alerts});
+
+  final List<ExpiryAlert> alerts;
+
+  @override
+  Widget build(BuildContext context) {
+    final anyExpired = alerts.any((a) => a.expired);
+    final color = anyExpired ? AppColors.emergency : AppColors.warning;
     return Material(
-      color: color,
+      color: anyExpired ? AppColors.emergencySoft : AppColors.warningSoft,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: SizedBox(
-          height: 96,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(icon, color: Colors.white, size: 30),
-                const Spacer(),
-                Text(label,
-                    style: const TextStyle(
-                        color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
-              ],
-            ),
+        onTap: () => _open(context, (_) => const QuakeBagScreen()),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(Icons.notifications_active, color: color, size: 28),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(alerts.first.message,
+                        style: TextStyle(fontWeight: FontWeight.w800, color: color)),
+                    if (alerts.length > 1)
+                      Text('ve ${alerts.length - 1} ürün daha',
+                          style: const TextStyle(color: AppColors.muted)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: color),
+            ],
           ),
         ),
       ),

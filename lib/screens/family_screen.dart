@@ -27,6 +27,112 @@ Future<void> showAddFamilyDialog(BuildContext context) async {
   }
 }
 
+/// Hastalık seçme penceresi. Seçilenleri döndürür, vazgeçilirse null.
+Future<List<String>?> showConditionsDialog(
+  BuildContext context,
+  List<String> initial, {
+  String title = 'Hastalıklar',
+}) {
+  return showDialog<List<String>>(
+    context: context,
+    builder: (_) => _ConditionsDialog(initial: initial, title: title),
+  );
+}
+
+class _ConditionsDialog extends StatefulWidget {
+  const _ConditionsDialog({required this.initial, required this.title});
+
+  final List<String> initial;
+  final String title;
+
+  @override
+  State<_ConditionsDialog> createState() => _ConditionsDialogState();
+}
+
+class _ConditionsDialogState extends State<_ConditionsDialog> {
+  late final Set<String> _selected = {...widget.initial};
+  final TextEditingController _other = TextEditingController();
+
+  @override
+  void dispose() {
+    _other.dispose();
+    super.dispose();
+  }
+
+  void _addOther() {
+    final text = _other.text.trim();
+    if (text.isEmpty) return;
+    setState(() {
+      _selected.add(text);
+      _other.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final custom = _selected.where((c) => !commonConditions.contains(c)).toList();
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Kurtarma ekipleri doğru müdahale edebilsin diye.',
+              style: TextStyle(fontSize: 14, color: AppColors.muted),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final c in [...commonConditions, ...custom])
+                  FilterChip(
+                    label: Text(c),
+                    selected: _selected.contains(c),
+                    onSelected: (on) => setState(() {
+                      if (on) {
+                        _selected.add(c);
+                      } else {
+                        _selected.remove(c);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _other,
+                    onSubmitted: (_) => _addOther(),
+                    decoration: const InputDecoration(labelText: 'Listede yoksa yaz'),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Ekle',
+                  onPressed: _addOther,
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Vazgeç')),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+          onPressed: () => Navigator.of(context).pop(_selected.toList()),
+          child: const Text('Kaydet'),
+        ),
+      ],
+    );
+  }
+}
+
 /// Aile üyesinin sayfası. Aile üyeleri birbirinin adına durum ve karar bildirebilir.
 /// Örneğin telefonu evde kalan biri için "güvende, toplanma alanına gidiyor".
 class FamilyMemberScreen extends StatelessWidget {
@@ -112,6 +218,40 @@ class FamilyMemberScreen extends StatelessWidget {
                     ),
                     if (member.verified)
                       const Tag('Doğrulandı', color: AppColors.safe, background: AppColors.safeSoft),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(member.ageGroup.icon, size: 18, color: AppColors.muted),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${member.ageGroup.label}, ${member.livesWithMe ? 'aynı evde' : 'ayrı evde'}',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(Icons.health_and_safety, size: 18, color: AppColors.muted),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        member.conditions.isEmpty
+                            ? 'Hastalık eklenmedi'
+                            : member.conditions.join(', '),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        final result = await showConditionsDialog(context, member.conditions,
+                            title: '${member.name}: hastalıklar');
+                        if (result != null) appState.setMemberConditions(member, result);
+                      },
+                      child: const Text('Düzenle'),
+                    ),
                   ],
                 ),
                 if (member.updatedBy != null && updatedAt != null)
@@ -200,6 +340,9 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
   final Random _random = Random();
 
   bool _noPhone = false;
+  AgeGroup _ageGroup = AgeGroup.adult;
+  bool _livesWithMe = true;
+  List<String> _conditions = [];
   bool _codeStep = false;
   String _sentCode = '';
   String? _error;
@@ -231,6 +374,9 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
         id: appState.nextId(),
         name: name,
         relation: relation,
+        ageGroup: _ageGroup,
+        livesWithMe: _livesWithMe,
+        conditions: _conditions,
       ));
       return;
     }
@@ -256,6 +402,9 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
       relation: _relation.text.trim(),
       phone: _phone.text.trim(),
       verified: true,
+      ageGroup: _ageGroup,
+      livesWithMe: _livesWithMe,
+      conditions: _conditions,
     ));
   }
 
@@ -358,6 +507,49 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
               controller: _relation,
               onChanged: (_) => _clearError(),
               decoration: const InputDecoration(labelText: 'Yakınlık (anne, kardeş...)'),
+            ),
+            const SizedBox(height: 16),
+            const Text('Yaş grubu', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final g in AgeGroup.values)
+                  ChoiceChip(
+                    avatar: Icon(g.icon, size: 18),
+                    label: Text(g.label),
+                    selected: _ageGroup == g,
+                    onSelected: (_) => setState(() {
+                      _ageGroup = g;
+                      // Bebeğin telefonu olmaz.
+                      if (g == AgeGroup.baby) _noPhone = true;
+                      _error = null;
+                    }),
+                  ),
+              ],
+            ),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: const Text('Aynı evde yaşıyoruz'),
+              subtitle: const Text('Deprem çantası listen buna göre hazırlanır'),
+              value: _livesWithMe,
+              onChanged: (v) => setState(() => _livesWithMe = v ?? true),
+            ),
+            const SizedBox(height: 4),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(88, 48)),
+              onPressed: () async {
+                final result = await showConditionsDialog(context, _conditions,
+                    title: 'Hastalıkları');
+                if (result != null && mounted) setState(() => _conditions = result);
+              },
+              icon: const Icon(Icons.health_and_safety),
+              label: Text(
+                _conditions.isEmpty ? 'Hastalık ekle' : _conditions.join(', '),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             const SizedBox(height: 12),
             TextField(

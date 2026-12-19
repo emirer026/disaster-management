@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../app_state.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -142,71 +141,6 @@ class _ResponderCallScreenState extends State<ResponderCallScreen> {
               ),
             ),
           const NoteText('Kişiler ve mesafeler örnektir. Ciddi durumda önce 112\'yi ara.'),
-        ],
-      ),
-    );
-  }
-}
-
-/// Harekete geçmeye hazır eğitimli müdahalecilerden oluşan topluluk.
-class VolunteerScreen extends StatelessWidget {
-  const VolunteerScreen({super.key});
-
-  static const List<String> skills = [
-    'İlk yardım',
-    'KPR (kalp masajı)',
-    'Arama kurtarma',
-    'Sağlık çalışanı',
-    'Tercüman',
-    'Ehliyetli sürücü',
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Gönüllü müdahaleci ol')),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const Panel(
-            child: Text(
-              'Yakınında biri yardım isteyince sana haber verelim. Eğitimin '
-              'varsa saniyeler içinde ilk ulaşan sen olabilirsin.',
-              style: TextStyle(fontSize: 16, height: 1.4),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Panel(
-            padding: EdgeInsets.zero,
-            child: SwitchListTile(
-              title: const Text('Gönüllü müdahaleciyim',
-                  style: TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: const Text('Yakınımdaki çağrılar bana gelsin'),
-              value: state.isVolunteer,
-              onChanged: state.setVolunteer,
-            ),
-          ),
-          const SectionTitle('Becerilerin'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final skill in skills)
-                FilterChip(
-                  label: Text(skill),
-                  selected: state.volunteerSkills.contains(skill),
-                  onSelected: (_) => state.toggleSkill(skill),
-                ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          OutlinedButton.icon(
-            onPressed: () => showMessage(context, 'Belge yükleme henüz hazır değil'),
-            icon: const Icon(Icons.file_upload),
-            label: const Text('Sertifika yükle'),
-          ),
-          const NoteText('Gerçek uygulamada sertifikalar doğrulandıktan sonra çağrı gelir.'),
         ],
       ),
     );

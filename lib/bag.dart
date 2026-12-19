@@ -137,12 +137,18 @@ List<BagCategory> buildBag(AppState s) {
 
 enum ExpiryState { none, ok, soon, expired }
 
+/// Bugünden tarihe kaç gün var (geçtiyse eksi).
+int daysUntil(DateTime date) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(date.year, date.month, date.day);
+  return day.difference(today).inDays;
+}
+
 /// 30 gün ya da daha az kaldıysa "yaklaşıyor" sayılır.
 ExpiryState expiryStateOf(DateTime? date) {
   if (date == null) return ExpiryState.none;
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final days = date.difference(today).inDays;
+  final days = daysUntil(date);
   if (days < 0) return ExpiryState.expired;
   if (days <= 30) return ExpiryState.soon;
   return ExpiryState.ok;
@@ -192,4 +198,41 @@ BagProgress bagProgress(AppState s) {
     }
   }
   return BagProgress(packed: packed, total: total, expiringSoon: soon, expired: expired);
+}
+
+// ---------------------------------------------------------------------------
+// Bildirimler
+// ---------------------------------------------------------------------------
+
+/// Son kullanma tarihi geçmiş ya da 30 gün içinde dolacak ürün.
+class ExpiryAlert {
+  const ExpiryAlert(this.item, this.date);
+
+  final BagItem item;
+  final DateTime date;
+
+  int get daysLeft => daysUntil(date);
+  bool get expired => daysLeft < 0;
+
+  String get message {
+    if (expired) return '${item.name}: son kullanma tarihi geçti';
+    if (daysLeft == 0) return '${item.name}: son kullanma tarihi bugün';
+    return '${item.name}: son kullanma tarihine $daysLeft gün kaldı';
+  }
+}
+
+/// Bildirim gösterilecek ürünler; en acil olan en üstte.
+List<ExpiryAlert> expiryAlerts(AppState s) {
+  final alerts = <ExpiryAlert>[];
+  for (final category in buildBag(s)) {
+    for (final item in category.items) {
+      final date = s.bagExpiry[item.id];
+      final state = expiryStateOf(date);
+      if (date != null && (state == ExpiryState.soon || state == ExpiryState.expired)) {
+        alerts.add(ExpiryAlert(item, date));
+      }
+    }
+  }
+  alerts.sort((a, b) => a.date.compareTo(b.date));
+  return alerts;
 }

@@ -167,6 +167,45 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
 
+          // Sağlık
+          _SectionHeader('Sağlık durumum', count: state.myConditions.length),
+          _SectionCard(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: state.myConditions.isEmpty
+                      ? const Text('Hastalık eklenmedi', style: TextStyle(color: AppColors.muted))
+                      : Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final c in state.myConditions)
+                              Tag(c, color: AppColors.emergency, background: AppColors.emergencySoft),
+                          ],
+                        ),
+                ),
+              ),
+              _AddRow(
+                label: state.myConditions.isEmpty ? 'Hastalık ekle' : 'Düzenle',
+                icon: state.myConditions.isEmpty ? Icons.add : Icons.edit_outlined,
+                onTap: () async {
+                  final result = await showConditionsDialog(context, state.myConditions,
+                      title: 'Hastalıklarım');
+                  if (result != null) appState.setMyConditions(result);
+                },
+              ),
+            ],
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(
+              'Kurtarma ekipleri sana doğru müdahale edebilsin diye.',
+              style: TextStyle(fontSize: 13, color: AppColors.muted),
+            ),
+          ),
+
           // Aile
           _SectionHeader('Ailem', count: state.family.length),
           _SectionCard(
@@ -177,6 +216,7 @@ class ProfileScreen extends StatelessWidget {
                   iconColor: member.status.color,
                   title: '${member.name} (${member.relation})',
                   subtitle: [
+                    member.ageGroup.label,
                     member.hasPhone ? member.phone : 'Telefonu yok',
                     member.status.label,
                   ].join(' · '),

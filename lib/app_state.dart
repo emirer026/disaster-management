@@ -11,6 +11,9 @@ class AppState extends ChangeNotifier {
   Disaster disaster = Disaster.earthquake;
 
   // Profil
+  /// Hastalıklarım ve sağlık durumum.
+  final List<String> myConditions = [];
+
   /// Konum kapalıysa ekiplerin kullanacağı ev adresi.
   String address = '';
   final List<Pet> pets = [];
@@ -38,7 +41,18 @@ class AppState extends ChangeNotifier {
   DateTime? myStatusAt;
 
   // Akıllı deprem çantası
-  final Household household = Household();
+  /// Hane: ben (yetişkin) ve profildeki ailemden aynı evde yaşayanlar.
+  Household get household {
+    final home = family.where((m) => m.livesWithMe);
+    int count(AgeGroup g) => home.where((m) => m.ageGroup == g).length;
+    return Household(
+      adults: 1 + count(AgeGroup.adult),
+      children: count(AgeGroup.child),
+      babies: count(AgeGroup.baby),
+      elderly: count(AgeGroup.elderly),
+    );
+  }
+
   final Set<String> bagPacked = {};
   final Map<String, DateTime> bagExpiry = {};
 
@@ -51,6 +65,14 @@ class AppState extends ChangeNotifier {
   // Gönüllü müdahaleci
   bool isVolunteer = false;
   final Set<String> volunteerSkills = {};
+  bool volunteerAvailable = true;
+  bool volunteerNight = false;
+  double volunteerRadiusKm = 2;
+  final Set<String> volunteerEquipment = {};
+  final Map<String, CertStatus> volunteerCerts = {};
+  int volunteerHelped = 0;
+  String? activeCallId;
+  final Set<String> closedCalls = {};
 
   // Bildirimler
   final List<NeedRequest> needs = [];
@@ -91,6 +113,20 @@ class AppState extends ChangeNotifier {
   }
 
   // ---- Profil ----
+  void setMyConditions(List<String> value) {
+    myConditions
+      ..clear()
+      ..addAll(value);
+    notifyListeners();
+  }
+
+  void setMemberConditions(FamilyMember member, List<String> value) {
+    member.conditions
+      ..clear()
+      ..addAll(value);
+    notifyListeners();
+  }
+
   void setAddress(String value) {
     address = value;
     notifyListeners();
@@ -121,6 +157,26 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---- Anlık bildirimler ----
+  final List<SentReport> sentReports = [];
+
+  void sendReport(QuickReport report) {
+    sentReports.insert(0, SentReport(report, DateTime.now()));
+    if (report.isSafe) {
+      myStatus = FamilyStatus.safe;
+    } else if (report.urgent) {
+      myStatus = FamilyStatus.needsHelp;
+    }
+    myStatusAt = DateTime.now();
+    notifyListeners();
+  }
+
+  void cancelReport(SentReport sent) {
+    sentReports.remove(sent);
+    myStatus = FamilyStatus.unknown;
+    notifyListeners();
+  }
+
   // ---- Benim durumum ----
   void setMyStatus(FamilyStatus value) {
     myStatus = value;
@@ -129,14 +185,6 @@ class AppState extends ChangeNotifier {
   }
 
   // ---- Deprem çantası ----
-  void updateHousehold({int? adults, int? children, int? babies, int? elderly}) {
-    if (adults != null) household.adults = adults;
-    if (children != null) household.children = children;
-    if (babies != null) household.babies = babies;
-    if (elderly != null) household.elderly = elderly;
-    notifyListeners();
-  }
-
   void toggleBagItem(String id) {
     if (!bagPacked.remove(id)) bagPacked.add(id);
     notifyListeners();
@@ -193,6 +241,63 @@ class AppState extends ChangeNotifier {
   // ---- Gönüllü ----
   void setVolunteer(bool value) {
     isVolunteer = value;
+    if (!value) activeCallId = null;
+    notifyListeners();
+  }
+
+  void setVolunteerAvailable(bool value) {
+    volunteerAvailable = value;
+    notifyListeners();
+  }
+
+  void setVolunteerNight(bool value) {
+    volunteerNight = value;
+    notifyListeners();
+  }
+
+  void setVolunteerRadius(double km) {
+    volunteerRadiusKm = km;
+    notifyListeners();
+  }
+
+  void toggleEquipment(String item) {
+    if (!volunteerEquipment.remove(item)) volunteerEquipment.add(item);
+    notifyListeners();
+  }
+
+  /// Demo: belge yüklenir, birkaç saniye sonra doğrulanmış sayılır.
+  void uploadCert(String skill) {
+    volunteerCerts[skill] = CertStatus.pending;
+    notifyListeners();
+    Future.delayed(const Duration(seconds: 3), () {
+      if (volunteerCerts[skill] == CertStatus.pending) {
+        volunteerCerts[skill] = CertStatus.verified;
+        notifyListeners();
+      }
+    });
+  }
+
+  void acceptCall(String id) {
+    activeCallId = id;
+    notifyListeners();
+  }
+
+  void cancelCall() {
+    activeCallId = null;
+    notifyListeners();
+  }
+
+  void completeCall() {
+    final id = activeCallId;
+    if (id == null) return;
+    closedCalls.add(id);
+    volunteerHelped++;
+    activeCallId = null;
+    notifyListeners();
+  }
+
+  void dismissCall(String id) {
+    closedCalls.add(id);
     notifyListeners();
   }
 

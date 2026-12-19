@@ -12,9 +12,9 @@ import 'screens/quake_bag_screen.dart';
 import 'screens/needs_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/responders_screen.dart';
-import 'screens/seasonal_screen.dart';
 import 'screens/smoke_escape_screen.dart';
 import 'screens/triage_screen.dart';
+import 'screens/volunteer_screen.dart';
 
 const Set<Disaster> allDisasters = {Disaster.earthquake, Disaster.flood, Disaster.fire};
 
@@ -23,15 +23,6 @@ const Set<Disaster> allDisasters = {Disaster.earthquake, Disaster.flood, Disaste
 /// hangi bölümde (phases) ve hangi afet türünde (disasters) görüneceğini yaz.
 final List<AppModule> appModules = [
   // ---------- Önce ----------
-  AppModule(
-    id: 'seasonal',
-    title: 'Mevsimsel hazırlık',
-    subtitle: 'Mevsime göre yapılacaklar',
-    icon: Icons.event_note,
-    phases: const {Phase.before},
-    disasters: allDisasters,
-    builder: (_) => const SeasonalScreen(),
-  ),
   AppModule(
     id: 'profile',
     title: 'Profilim ve ailem',
@@ -93,7 +84,7 @@ final List<AppModule> appModules = [
     title: 'Canlı triaj',
     subtitle: 'Yaralının önceliğini belirle',
     icon: Icons.medical_services,
-    phases: const {Phase.during},
+    phases: const {Phase.after},
     disasters: allDisasters,
     builder: (_) => const TriageScreen(),
   ),
@@ -102,7 +93,7 @@ final List<AppModule> appModules = [
     title: 'En yakın müdahaleci',
     subtitle: 'Eğitimli gönüllüyü çağır',
     icon: Icons.directions_run,
-    phases: const {Phase.during},
+    phases: const {Phase.after},
     disasters: allDisasters,
     builder: (_) => const ResponderCallScreen(),
   ),
@@ -120,7 +111,7 @@ final List<AppModule> appModules = [
     title: 'İlk yardım asistanı',
     subtitle: 'Kanama, kırık, yanık',
     icon: Icons.healing,
-    phases: const {Phase.during, Phase.after},
+    phases: const {Phase.after},
     disasters: allDisasters,
     builder: (_) => const FirstAidScreen(),
   ),
@@ -129,7 +120,7 @@ final List<AppModule> appModules = [
     title: 'Yakınımdakiler',
     subtitle: 'Toplanma, eczane, hastane. İnternetsiz',
     icon: Icons.place,
-    phases: const {Phase.during, Phase.after},
+    phases: const {Phase.after},
     disasters: allDisasters,
     builder: (_) => const NearbyScreen(),
   ),

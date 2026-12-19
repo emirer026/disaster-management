@@ -33,6 +33,10 @@ class _QuakeBagScreenState extends State<QuakeBagScreen> {
     );
     if (picked == null) return;
     appState.setBagExpiry(item.id, picked);
+    final alert = ExpiryAlert(item, picked);
+    if (mounted && (alert.expired || alert.daysLeft <= 30)) {
+      showMessage(context, 'Bildirim: ${alert.message}');
+    }
   }
 
   @override
@@ -54,54 +58,65 @@ class _QuakeBagScreenState extends State<QuakeBagScreen> {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                _CounterRow(
-                  icon: Icons.person,
-                  label: 'Yetişkin',
-                  value: state.household.adults,
-                  min: 1,
-                  onChanged: (v) => state.updateHousehold(adults: v),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _CountChip(
+                            icon: Icons.person, label: 'yetişkin', count: state.household.adults),
+                        if (state.household.children > 0)
+                          _CountChip(
+                              icon: Icons.child_care,
+                              label: 'çocuk',
+                              count: state.household.children),
+                        if (state.household.babies > 0)
+                          _CountChip(
+                              icon: Icons.child_friendly,
+                              label: 'bebek',
+                              count: state.household.babies),
+                        if (state.household.elderly > 0)
+                          _CountChip(
+                              icon: Icons.elderly, label: 'yaşlı', count: state.household.elderly),
+                        if (state.pets.isNotEmpty)
+                          _CountChip(
+                              icon: Icons.pets, label: 'evcil hayvan', count: state.pets.length),
+                        if (state.medicines.isNotEmpty)
+                          _CountChip(
+                              icon: Icons.medication, label: 'ilaç', count: state.medicines.length),
+                      ],
+                    ),
+                  ),
                 ),
-                const Divider(indent: 60),
-                _CounterRow(
-                  icon: Icons.child_care,
-                  label: 'Çocuk',
-                  value: state.household.children,
-                  onChanged: (v) => state.updateHousehold(children: v),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Profilindeki ailenden alınır: sen ve aynı evde yaşayanlar.',
+                      style: TextStyle(fontSize: 13, color: AppColors.muted),
+                    ),
+                  ),
                 ),
-                const Divider(indent: 60),
-                _CounterRow(
-                  icon: Icons.child_friendly,
-                  label: 'Bebek',
-                  value: state.household.babies,
-                  onChanged: (v) => state.updateHousehold(babies: v),
-                ),
-                const Divider(indent: 60),
-                _CounterRow(
-                  icon: Icons.elderly,
-                  label: 'Yaşlı',
-                  value: state.household.elderly,
-                  onChanged: (v) => state.updateHousehold(elderly: v),
-                ),
-                const Divider(indent: 60),
+                const Divider(),
                 InkWell(
                   onTap: () => Navigator.of(context)
                       .push(MaterialPageRoute(builder: (_) => const ProfileScreen())),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                  child: const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 14, 12, 14),
                     child: Row(
                       children: [
-                        const SizedBox(
-                            width: 30, child: Icon(Icons.badge_outlined, color: AppColors.info)),
-                        const SizedBox(width: 14),
+                        Icon(Icons.group_add, color: AppColors.info),
+                        SizedBox(width: 14),
                         Expanded(
-                          child: Text(
-                            '${state.pets.length} evcil hayvan, ${state.medicines.length} ilaç '
-                            'profilinden alındı',
-                            style: const TextStyle(
-                                color: AppColors.info, fontWeight: FontWeight.w700),
-                          ),
+                          child: Text('Aileni düzenle',
+                              style: TextStyle(
+                                  color: AppColors.info, fontWeight: FontWeight.w700)),
                         ),
-                        const Icon(Icons.chevron_right, color: AppColors.info),
+                        Icon(Icons.chevron_right, color: AppColors.info),
                       ],
                     ),
                   ),
@@ -250,48 +265,27 @@ class _WarningLine extends StatelessWidget {
   }
 }
 
-class _CounterRow extends StatelessWidget {
-  const _CounterRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onChanged,
-    this.min = 0,
-  });
+class _CountChip extends StatelessWidget {
+  const _CountChip({required this.icon, required this.label, required this.count});
 
   final IconData icon;
   final String label;
-  final int value;
-  final int min;
-  final ValueChanged<int> onChanged;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 10, 6),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.track,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(width: 30, child: Icon(icon, color: AppColors.text)),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-          ),
-          IconButton(
-            tooltip: '$label azalt',
-            onPressed: value > min ? () => onChanged(value - 1) : null,
-            icon: const Icon(Icons.remove_circle_outline),
-          ),
-          SizedBox(
-            width: 30,
-            child: Text('$value',
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          ),
-          IconButton(
-            tooltip: '$label artır',
-            onPressed: value < 20 ? () => onChanged(value + 1) : null,
-            icon: const Icon(Icons.add_circle_outline),
-          ),
+          Icon(icon, size: 18, color: AppColors.text),
+          const SizedBox(width: 6),
+          Text('$count $label', style: const TextStyle(fontWeight: FontWeight.w700)),
         ],
       ),
     );
