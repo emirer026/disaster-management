@@ -1,9 +1,8 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
 import '../models.dart';
+import '../services/api_client.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
@@ -16,7 +15,8 @@ Future<void> showAddFamilyDialog(BuildContext context) async {
     builder: (_) => const _AddFamilyDialog(),
   );
   if (member == null) return;
-  appState.addFamilyMember(member);
+  // Diyalog üyeyi zaten kaydedip listeye ekledi.
+  if (!appState.family.contains(member)) appState.addFamilyMember(member);
   if (context.mounted) {
     showMessage(
       context,
@@ -337,14 +337,15 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
   final TextEditingController _relation = TextEditingController();
   final TextEditingController _phone = TextEditingController();
   final TextEditingController _code = TextEditingController();
-  final Random _random = Random();
 
   bool _noPhone = false;
   AgeGroup _ageGroup = AgeGroup.adult;
   bool _livesWithMe = true;
   List<String> _conditions = [];
   bool _codeStep = false;
-  String _sentCode = '';
+  bool _busy = false;
+  int? _verificationId;
+  String? _demoCode;
   String? _error;
 
   @override
@@ -356,13 +357,51 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
     super.dispose();
   }
 
-  void _sendCode() {
-    // Demo: gerçek SMS gönderilmez, kod ekranda gösterilir.
-    _sentCode = (1000 + _random.nextInt(9000)).toString();
-    _code.clear();
+  /// Sunucudan kod ister. SMS servisi bağlı değilken kod ekranda gösterilir.
+  Future<bool> _sendCode() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await appState.sendFamilyCode(_phone.text.trim());
+      _verificationId = r.verificationId;
+      _demoCode = r.demoCode;
+      _code.clear();
+      return true;
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
-  void _next() {
+  Future<void> _save({String? phone, String? code}) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final member = await appState.createFamilyMember(
+        name: _name.text.trim(),
+        relation: _relation.text.trim(),
+        ageGroup: _ageGroup,
+        livesWithMe: _livesWithMe,
+        conditions: _conditions,
+        phone: phone,
+        verificationId: _verificationId,
+        code: code,
+      );
+      if (mounted) Navigator.of(context).pop(member);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _next() async {
     final name = _name.text.trim();
     final relation = _relation.text.trim();
     if (name.isEmpty || relation.isEmpty) {
@@ -370,42 +409,28 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
       return;
     }
     if (_noPhone) {
-      Navigator.of(context).pop(FamilyMember(
-        id: appState.nextId(),
-        name: name,
-        relation: relation,
-        ageGroup: _ageGroup,
-        livesWithMe: _livesWithMe,
-        conditions: _conditions,
-      ));
+      await _save();
       return;
     }
     if (!isValidPhone(_phone.text)) {
       setState(() => _error = 'Geçerli bir telefon numarası yaz');
       return;
     }
-    setState(() {
-      _sendCode();
-      _codeStep = true;
-      _error = null;
-    });
+    if (await _sendCode() && mounted) setState(() => _codeStep = true);
   }
 
-  void _verify() {
-    if (_code.text.trim() != _sentCode) {
+  Future<void> _verify() async {
+    final code = _code.text.trim();
+    if (code.length != 4) {
+      setState(() => _error = '4 haneli kodu yaz');
+      return;
+    }
+    // Giriş yapılmadıysa kod telefonda kontrol edilir.
+    if (appState.userId == null && code != _demoCode) {
       setState(() => _error = 'Kod yanlış, tekrar dene');
       return;
     }
-    Navigator.of(context).pop(FamilyMember(
-      id: appState.nextId(),
-      name: _name.text.trim(),
-      relation: _relation.text.trim(),
-      phone: _phone.text.trim(),
-      verified: true,
-      ageGroup: _ageGroup,
-      livesWithMe: _livesWithMe,
-      conditions: _conditions,
-    ));
+    await _save(phone: _phone.text.trim(), code: code);
   }
 
   void _clearError() {
@@ -446,7 +471,7 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
                 style: const TextStyle(
                     fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: 12),
                 onChanged: (_) => _clearError(),
-                onSubmitted: (_) => _verify(),
+                onSubmitted: (_) => _busy ? null : _verify(),
                 decoration: const InputDecoration(counterText: '', hintText: '••••'),
               ),
               errorText,
@@ -458,15 +483,15 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
                   color: AppColors.warningSoft,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text('Demo: SMS gönderilmez. Kod: $_sentCode',
+                child: Text(
+                    _demoCode == null
+                        ? 'Kod SMS ile gönderildi.'
+                        : 'Demo: SMS servisi bağlı değil. Kod: $_demoCode',
                     style: const TextStyle(color: AppColors.warning, fontWeight: FontWeight.w700)),
               ),
               const SizedBox(height: 4),
               TextButton(
-                onPressed: () => setState(() {
-                  _sendCode();
-                  _error = null;
-                }),
+                onPressed: _busy ? null : _sendCode,
                 child: const Text('Kodu tekrar gönder'),
               ),
             ],
@@ -482,8 +507,11 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
-            onPressed: _verify,
-            child: const Text('Doğrula'),
+            onPressed: _busy ? null : _verify,
+            child: _busy
+                ? const SizedBox(
+                    width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Text('Doğrula'),
           ),
         ],
       );
@@ -582,8 +610,10 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Vazgeç')),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
-          onPressed: _next,
-          child: Text(_noPhone ? 'Ekle' : 'Kod gönder'),
+          onPressed: _busy ? null : _next,
+          child: _busy
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(_noPhone ? 'Ekle' : 'Kod gönder'),
         ),
       ],
     );

@@ -13,7 +13,6 @@ import 'screens/needs_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/responders_screen.dart';
 import 'screens/smoke_escape_screen.dart';
-import 'screens/triage_screen.dart';
 import 'screens/volunteer_screen.dart';
 
 const Set<Disaster> allDisasters = {Disaster.earthquake, Disaster.flood, Disaster.fire};
@@ -80,15 +79,6 @@ final List<AppModule> appModules = [
 
   // ---------- Anında ----------
   AppModule(
-    id: 'triage',
-    title: 'Canlı triaj',
-    subtitle: 'Yaralının önceliğini belirle',
-    icon: Icons.medical_services,
-    phases: const {Phase.after},
-    disasters: allDisasters,
-    builder: (_) => const TriageScreen(),
-  ),
-  AppModule(
     id: 'responder',
     title: 'En yakın müdahaleci',
     subtitle: 'Eğitimli gönüllüyü çağır',
@@ -118,7 +108,7 @@ final List<AppModule> appModules = [
   AppModule(
     id: 'nearby',
     title: 'Yakınımdakiler',
-    subtitle: 'Toplanma, eczane, hastane. İnternetsiz',
+    subtitle: 'Toplanma alanı, eczane, hastane',
     icon: Icons.place,
     phases: const {Phase.after},
     disasters: allDisasters,

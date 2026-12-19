@@ -1,0 +1,384 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+import '../app_state.dart';
+import '../theme.dart';
+import '../widgets.dart';
+import 'map_common.dart';
+
+/// Alan ekipmanları: toplanma alanlarında hangi acil durum ekipmanının
+/// nerede ve ne kadar olduğu. "Defibrilatör nerede?" gibi sorulara cevap verir.
+
+enum _Stock {
+  ok('Yeterli', AppColors.safe, AppColors.safeSoft),
+  low('Az kaldı', AppColors.warning, AppColors.warningSoft),
+  out('Bitti', AppColors.emergency, AppColors.emergencySoft);
+
+  const _Stock(this.label, this.color, this.soft);
+  final String label;
+  final Color color;
+  final Color soft;
+}
+
+class _Equipment {
+  const _Equipment(this.name, this.icon, this.count, this.capacity);
+
+  final String name;
+  final IconData icon;
+  final int count;
+
+  /// Dolu olduğundaki miktar; stok durumu buna göre hesaplanır.
+  final int capacity;
+
+  _Stock get stock {
+    if (count == 0) return _Stock.out;
+    if (count / capacity < 0.3) return _Stock.low;
+    return _Stock.ok;
+  }
+}
+
+class _Area {
+  const _Area(this.name, this.district, this.lat, this.lng, this.lastChecked, this.items);
+
+  final String name;
+  final String district;
+  final double lat;
+  final double lng;
+  final String lastChecked;
+  final List<_Equipment> items;
+}
+
+/// Örnek veri.
+const List<_Area> _areas = [
+  _Area('Kent Parkı', 'Serdivan', 40.7605, 30.3655, '2 Aralık', [
+    _Equipment('Defibrilatör (OED)', Icons.favorite, 1, 1),
+    _Equipment('İlk yardım dolabı', Icons.medical_services, 2, 2),
+    _Equipment('Battaniye', Icons.hotel, 120, 200),
+    _Equipment('İçme suyu (koli)', Icons.water_drop, 12, 60),
+    _Equipment('Jeneratör', Icons.bolt, 1, 1),
+  ]),
+  _Area('Üniversite Stadı', 'Serdivan', 40.7420, 30.3320, '28 Kasım', [
+    _Equipment('Defibrilatör (OED)', Icons.favorite, 2, 2),
+    _Equipment('Sedye', Icons.airline_seat_flat, 6, 8),
+    _Equipment('Çadır', Icons.home, 40, 100),
+    _Equipment('Battaniye', Icons.hotel, 300, 300),
+    _Equipment('Aydınlatma', Icons.lightbulb, 10, 10),
+  ]),
+  _Area('Millet Bahçesi', 'Adapazarı', 40.7770, 30.3940, '15 Kasım', [
+    _Equipment('İlk yardım dolabı', Icons.medical_services, 1, 2),
+    _Equipment('Kanama kontrol kiti', Icons.healing, 3, 5),
+    _Equipment('İçme suyu (koli)', Icons.water_drop, 0, 40),
+    _Equipment('Çadır', Icons.home, 15, 30),
+  ]),
+];
+
+/// Hızlı arama için öne çıkan ekipmanlar.
+const List<String> _quickFind = [
+  'Defibrilatör (OED)',
+  'İçme suyu (koli)',
+  'Battaniye',
+  'Çadır',
+  'Sedye',
+  'Jeneratör',
+];
+
+class EquipmentScreen extends StatefulWidget {
+  const EquipmentScreen({super.key});
+
+  @override
+  State<EquipmentScreen> createState() => _EquipmentScreenState();
+}
+
+class _EquipmentScreenState extends State<EquipmentScreen> {
+  String? _find;
+  _Area? _selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final find = _find;
+    final areas = _areas
+        .where((a) => find == null || a.items.any((e) => e.name == find && e.count > 0))
+        .toList()
+      ..sort((a, b) => distanceTo(a.lat, a.lng).compareTo(distanceTo(b.lat, b.lng)));
+    final selected = (_selected != null && areas.contains(_selected)) ? _selected : null;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Alan ekipmanları')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        children: [
+          const Text('Ne arıyorsun?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('Hepsi'),
+                selected: find == null,
+                onSelected: (_) => setState(() => _find = null),
+              ),
+              for (final name in _quickFind)
+                ChoiceChip(
+                  label: Text(name),
+                  selected: find == name,
+                  onSelected: (_) => setState(() => _find = name),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (find != null)
+            Panel(
+              color: areas.isEmpty ? AppColors.emergencySoft : AppColors.safeSoft,
+              child: Text(
+                areas.isEmpty
+                    ? '$find şu an hiçbir yakın alanda yok.'
+                    : 'En yakın $find: ${areas.first.name}, '
+                        '${distanceText(distanceTo(areas.first.lat, areas.first.lng))} '
+                        '(${areas.first.items.firstWhere((e) => e.name == find).count} adet)',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          if (find != null) const SizedBox(height: 12),
+          AreaMap(
+            minRadiusMeters: 500,
+            markers: [
+              for (final a in areas)
+                MapMarker(
+                  lat: a.lat,
+                  lng: a.lng,
+                  icon: Icons.groups,
+                  color: a.name == state.meetingPoint ? AppColors.info : AppColors.safe,
+                  label: a.name,
+                  selected: a == selected,
+                  onTap: () => setState(() => _selected = a),
+                ),
+            ],
+          ),
+          const SectionTitle('Toplanma alanları'),
+          for (final a in areas)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _AreaCard(
+                area: a,
+                highlight: find,
+                selected: a == selected,
+                isMeetingPoint: a.name == state.meetingPoint,
+                onTap: () => setState(() => _selected = a),
+              ),
+            ),
+          const NoteText('Alanlar, miktarlar ve kontrol tarihleri örnektir (demo).'),
+        ],
+      ),
+    );
+  }
+}
+
+class _AreaCard extends StatelessWidget {
+  const _AreaCard({
+    required this.area,
+    required this.highlight,
+    required this.selected,
+    required this.isMeetingPoint,
+    required this.onTap,
+  });
+
+  final _Area area;
+  final String? highlight;
+  final bool selected;
+  final bool isMeetingPoint;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = area;
+    final distance = distanceTo(a.lat, a.lng);
+    final bearing = bearingTo(a.lat, a.lng);
+    final problems = a.items.where((e) => e.stock != _Stock.ok).length;
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: selected ? AppColors.info : AppColors.hairline, width: selected ? 2 : 1),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: isMeetingPoint ? AppColors.info : AppColors.safe,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(Icons.groups, color: Colors.white),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(a.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                        Text('${a.district} · son kontrol ${a.lastChecked}',
+                            style: const TextStyle(color: AppColors.muted)),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(distanceText(distance), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Text('${walkMinutes(distance)} dk',
+                          style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  if (isMeetingPoint)
+                    const Tag('Aile buluşma noktan', color: AppColors.info, background: Color(0xFFE2EDF2)),
+                  if (problems > 0)
+                    Tag('$problems ekipmanda eksik',
+                        color: AppColors.warning, background: AppColors.warningSoft),
+                ],
+              ),
+              const SizedBox(height: 10),
+              for (final e in a.items) _EquipmentRow(item: e, highlight: e.name == highlight),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                    onPressed: () => showMessage(context,
+                        'Yön: ${directionName(bearing)}, ${distanceText(distance)}. Harita uygulamasında açılır (demo).'),
+                    icon: Transform.rotate(
+                      angle: bearing * pi / 180,
+                      child: const Icon(Icons.navigation),
+                    ),
+                    label: const Text('Yol tarifi'),
+                  ),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                    onPressed: () => _report(context),
+                    icon: const Icon(Icons.report_outlined),
+                    label: const Text('Eksik bildir'),
+                  ),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                    onPressed: () {
+                      appState.setMeetingPoint(isMeetingPoint ? null : a.name);
+                      showMessage(context,
+                          isMeetingPoint ? 'Buluşma noktası kaldırıldı' : '${a.name} ailenin buluşma noktası oldu');
+                    },
+                    icon: Icon(isMeetingPoint ? Icons.close : Icons.family_restroom),
+                    label: Text(isMeetingPoint ? 'Buluşma noktasını kaldır' : 'Buluşma noktası yap'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _report(BuildContext context) async {
+    final item = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text('${area.name}: ne eksik ya da bozuk?',
+                  style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+            ),
+            for (final e in area.items)
+              ListTile(
+                leading: Icon(e.icon),
+                title: Text(e.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                onTap: () => Navigator.of(sheetContext).pop(e.name),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (item != null && context.mounted) {
+      showMessage(context, '$item için bildirimin AFAD ekibine iletildi (demo)');
+    }
+  }
+}
+
+class _EquipmentRow extends StatelessWidget {
+  const _EquipmentRow({required this.item, required this.highlight});
+
+  final _Equipment item;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = item;
+    final ratio = (e.count / e.capacity).clamp(0.0, 1.0);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: highlight ? const Color(0xFFE2EDF2) : AppColors.background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(e.icon, size: 22, color: e.stock.color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(e.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                    Text('${e.count} / ${e.capacity}',
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(3),
+                  child: LinearProgressIndicator(
+                    value: ratio,
+                    minHeight: 6,
+                    color: e.stock.color,
+                    backgroundColor: AppColors.track,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Tag(e.stock.label, color: e.stock.color, background: e.stock.soft),
+        ],
+      ),
+    );
+  }
+}

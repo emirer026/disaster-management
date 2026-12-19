@@ -456,11 +456,11 @@ class _ScenePainter extends CustomPainter {
     c.drawRect(Rect.fromLTWH(w * 0.555, h * 0.59, w * 0.022, h * 0.21), paint);
   }
 
-  void _person(Canvas c, Size s, _Pose p, {Color color = AppColors.text}) {
+  void _person(Canvas c, Size s, _Pose p, {Color color = AppColors.figure}) {
     final pts = [for (final o in p) _at(s, o.dx, o.dy)];
     final line = Paint()
       ..color = color
-      ..strokeWidth = s.width * 0.018
+      ..strokeWidth = s.width * 0.024
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
     // gövde
@@ -476,7 +476,7 @@ class _ScenePainter extends CustomPainter {
     c.drawLine(pts[2], pts[9], line);
     c.drawLine(pts[9], pts[10], line);
     // baş
-    c.drawCircle(pts[0], s.height * 0.042, Paint()..color = color);
+    c.drawCircle(pts[0], s.height * 0.048, Paint()..color = color);
   }
 
   void _fallingBooks(Canvas c, Size s) {

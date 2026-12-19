@@ -290,7 +290,7 @@ class _HowStep extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 16,
-            backgroundColor: AppColors.text,
+            backgroundColor: AppColors.primary,
             child: Text('$number',
                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
           ),

@@ -47,15 +47,21 @@ class AppModule {
 // ---------------- Profil ----------------
 
 class Pet {
-  Pet({required this.name, required this.kind, this.note = ''});
+  Pet({required this.name, required this.kind, this.note = '', this.serverId});
   final String name;
+
+  /// Veritabanındaki kimliği (silmek için). Sunucuya kaydedilmediyse null.
+  int? serverId;
   final String kind;
   final String note;
 }
 
 class Medicine {
-  Medicine({required this.name, this.dose = '', this.note = ''});
+  Medicine({required this.name, this.dose = '', this.note = '', this.serverId});
   final String name;
+
+  /// Veritabanındaki kimliği (silmek için). Sunucuya kaydedilmediyse null.
+  int? serverId;
   final String dose;
   final String note;
 }
@@ -80,50 +86,77 @@ class NeedRequest {
     required this.quantity,
     this.note = '',
     required this.createdAt,
+    this.urgent = false,
+    this.deliverTo = '',
     this.status = NeedStatus.received,
-  });
+  }) : statusTimes = {NeedStatus.received: createdAt};
 
-  final int id;
+  /// Sunucuya kaydedilince veritabanı kimliğiyle değişir.
+  int id;
   final String item;
   final int quantity;
   final String note;
   final DateTime createdAt;
+
+  /// Acil talep mi? (lojistikte önce ele alınır)
+  final bool urgent;
+
+  /// Teslim yeri: ev adresi, bulunduğum yer ya da toplanma alanı.
+  final String deliverTo;
   NeedStatus status;
+
+  /// Her durumun gerçekleştiği saat.
+  final Map<NeedStatus, DateTime> statusTimes;
 }
 
 // ---------------- İkincil tehlikeler ----------------
 
 enum HazardType {
-  roadCollapse('Yol çöktü', Icons.block, AppColors.emergency),
-  gasLeak('Gaz kaçağı', Icons.warning_amber_rounded, AppColors.warning),
-  powerLine('Kopan elektrik teli', Icons.bolt, AppColors.warning),
-  damagedBuilding('Hasarlı bina', Icons.apartment, AppColors.emergency),
-  flooding('Su birikintisi', Icons.water_drop, AppColors.info);
+  roadCollapse('Yol çöktü', Icons.block, AppColors.emergency,
+      'Araçla ya da yürüyerek geçme, etrafından dolaş.'),
+  damagedBuilding('Hasarlı bina', Icons.apartment, AppColors.emergency,
+      'İçine girme, yanından geçme; artçıda yıkılabilir.'),
+  gasLeak('Gaz kaçağı', Icons.warning_amber_rounded, AppColors.warning,
+      'Kıvılcım çıkaracak şeyleri kullanma, uzaklaş. Doğalgaz acil: 187.'),
+  powerLine('Kopan elektrik teli', Icons.bolt, AppColors.warning,
+      'En az 10 metre uzak dur, dokunma. Elektrik arıza: 186.'),
+  fire('Yangın', Icons.local_fire_department, AppColors.emergency,
+      'Uzaklaş, rüzgârı arkana al. İtfaiye: 112.'),
+  flooding('Su birikintisi', Icons.water_drop, AppColors.info,
+      'Yürüyerek ya da araçla girme; derinliği belli değil.');
 
-  const HazardType(this.label, this.icon, this.color);
+  const HazardType(this.label, this.icon, this.color, this.advice);
   final String label;
   final IconData icon;
   final Color color;
+
+  /// Bu tehlikenin yakınındakilere kısa öneri.
+  final String advice;
 }
 
 class HazardMarker {
   HazardMarker({
     required this.id,
     required this.type,
-    required this.x,
-    required this.y,
+    required this.lat,
+    required this.lng,
     required this.createdAt,
+    this.note = '',
     this.confirmations = 1,
+    this.confirmedByMe = false,
   });
 
-  final int id;
+  /// Sunucuya kaydedilince veritabanı kimliğiyle değişir.
+  int id;
   final HazardType type;
-
-  /// Haritadaki konum, 0 ile 1 arasında (genişlik ve yüksekliğe oranla).
-  final double x;
-  final double y;
+  final double lat;
+  final double lng;
   final DateTime createdAt;
+  final String note;
   int confirmations;
+
+  /// "Ben de gördüm" dedim mi?
+  bool confirmedByMe;
 }
 
 // ---------------- Sel bildirimi ----------------
@@ -154,22 +187,50 @@ class FloodReport {
 
 // ---------------- Triaj ----------------
 
+/// Triaj sonucu (START yöntemine göre basitleştirilmiş).
+/// priority: küçük olan önce müdahale edilir.
 enum TriageLevel {
-  red('Kırmızı: hemen müdahale', AppColors.emergency),
-  yellow('Sarı: bekleyebilir, izlenmeli', AppColors.warning),
-  green('Yeşil: hafif yaralı', AppColors.safe),
-  critical('Nefes yok: hemen 112', AppColors.text);
+  red('Kırmızı', 'Hemen müdahale gerekiyor', AppColors.emergency, 0),
+  critical('Nefes yok', 'Hava yolu açıldı, nefes gelmedi', AppColors.text, 1),
+  yellow('Sarı', 'Bekleyebilir, izlenmeli', AppColors.warning, 2),
+  green('Yeşil', 'Hafif yaralı, yürüyebiliyor', AppColors.safe, 3);
 
-  const TriageLevel(this.label, this.color);
+  const TriageLevel(this.label, this.subtitle, this.color, this.priority);
   final String label;
+  final String subtitle;
   final Color color;
+  final int priority;
+}
+
+/// Yaralıya yapılan müdahalenin durumu.
+enum CareStatus {
+  waiting('Müdahale bekliyor'),
+  treated('Müdahale edildi'),
+  handedOver('Ekibe teslim edildi');
+
+  const CareStatus(this.label);
+  final String label;
 }
 
 class TriageResult {
-  TriageResult({required this.level, required this.createdAt, this.note = ''});
-  final TriageLevel level;
+  TriageResult({
+    required this.id,
+    required this.number,
+    required this.level,
+    required this.createdAt,
+    this.note = '',
+    this.status = CareStatus.waiting,
+  });
+
+  final int id;
+
+  /// Ekranda görünen sıra: "Yaralı 1", "Yaralı 2"...
+  final int number;
+  TriageLevel level;
   final DateTime createdAt;
-  final String note;
+  String note;
+  CareStatus status;
+  DateTime? reassessedAt;
 }
 
 /// Saati "14.05" biçiminde yazar.
@@ -327,9 +388,12 @@ class QuickReport {
 }
 
 class SentReport {
-  SentReport(this.report, this.time);
+  SentReport(this.report, this.time, {this.serverId});
   final QuickReport report;
   final DateTime time;
+
+  /// Veritabanındaki kimliği (geri almak için).
+  int? serverId;
 }
 
 const QuickReport _injured = QuickReport(
@@ -474,4 +538,14 @@ enum CertStatus {
 
   const CertStatus(this.label);
   final String label;
+}
+
+/// "az önce", "12 dk önce", "3 sa önce".
+String timeAgo(DateTime time) {
+  final minutes = DateTime.now().difference(time).inMinutes;
+  if (minutes < 1) return 'az önce';
+  if (minutes < 60) return '$minutes dk önce';
+  final hours = minutes ~/ 60;
+  if (hours < 24) return '$hours sa önce';
+  return '${hours ~/ 24} gün önce';
 }

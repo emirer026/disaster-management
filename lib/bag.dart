@@ -5,7 +5,7 @@ import 'screens/seasonal_screen.dart';
 
 /// Akıllı deprem çantası: listeyi hanedeki kişilere, profildeki
 /// ilaçlara ve evcil hayvanlara, bir de mevsime göre hesaplar.
-/// Miktarlar örnektir; gerçek uygulamada AFAD önerileriyle güncellenmeli.
+/// AFAD'ın ilk 72 saat önerisine göre: kişi başı günde 2 litre su, 3 günlük gıda.
 
 class BagItem {
   const BagItem(this.id, this.name, this.detail, {this.perishable = false});

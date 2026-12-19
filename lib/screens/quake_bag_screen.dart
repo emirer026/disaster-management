@@ -170,7 +170,7 @@ class _QuakeBagScreenState extends State<QuakeBagScreen> {
               ],
             ),
           ),
-          const NoteText('Miktarlar örnektir; gerçek uygulamada AFAD önerileriyle güncellenmeli.'),
+          const NoteText('Liste AFAD\'ın afet ve acil durum çantası önerisine göre, ilk 72 saat için hesaplanır.'),
         ],
       ),
     );

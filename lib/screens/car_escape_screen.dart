@@ -121,7 +121,7 @@ class _CarScenePainter extends CustomPainter {
         Rect.fromLTWH(w * 0.2, h * 0.5, w * 0.6, h * 0.24), const Radius.circular(14));
     final cabin = RRect.fromRectAndRadius(
         Rect.fromLTWH(w * 0.3, h * 0.34, w * 0.38, h * 0.2), const Radius.circular(12));
-    final carPaint = Paint()..color = AppColors.text;
+    final carPaint = Paint()..color = const Color(0xFF3E4C59);
     canvas.drawRRect(cabin, carPaint);
     canvas.drawRRect(body, carPaint);
     final window = Rect.fromLTWH(w * 0.33, h * 0.37, w * 0.15, h * 0.13);

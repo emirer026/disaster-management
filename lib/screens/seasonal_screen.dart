@@ -111,7 +111,7 @@ class _SeasonalScreenState extends State<SeasonalScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Panel(
-                color: s == current ? AppColors.surface : const Color(0xFFF1F3F4),
+                color: s == current ? AppColors.surface : AppColors.track,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -124,7 +124,7 @@ class _SeasonalScreenState extends State<SeasonalScreen> {
                               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
                         ),
                         if (s == current)
-                          const Tag('Şimdi', color: Colors.white, background: AppColors.text),
+                          const Tag('Şimdi', color: Colors.white, background: AppColors.primary),
                       ],
                     ),
                     const SizedBox(height: 4),

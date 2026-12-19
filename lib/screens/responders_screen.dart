@@ -361,8 +361,8 @@ class _ResponderCallScreenState extends State<ResponderCallScreen>
               runSpacing: 8,
               children: [
                 if (r.verified)
-                  const Tag('Belgesi doğrulandı', color: AppColors.safe, background: Colors.white),
-                for (final skill in r.skills) Tag(skill, background: Colors.white),
+                  const Tag('Belgesi doğrulandı', color: AppColors.safe, background: AppColors.surfaceHigh),
+                for (final skill in r.skills) Tag(skill, background: AppColors.surfaceHigh),
               ],
             ),
             const SizedBox(height: 18),
@@ -385,7 +385,7 @@ class _ResponderCallScreenState extends State<ResponderCallScreen>
                 value: progress,
                 minHeight: 10,
                 color: AppColors.safe,
-                backgroundColor: Colors.white,
+                backgroundColor: AppColors.track,
               ),
             ),
           ],

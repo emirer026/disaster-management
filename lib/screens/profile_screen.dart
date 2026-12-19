@@ -104,7 +104,7 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 30,
-                  backgroundColor: AppColors.text,
+                  backgroundColor: AppColors.primary,
                   child: Text(initial,
                       style: const TextStyle(
                           color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
@@ -128,7 +128,7 @@ class ProfileScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFE2EDF2),
+              color: AppColors.infoSoft,
               borderRadius: BorderRadius.circular(16),
             ),
             child: const Row(
@@ -291,10 +291,14 @@ class ProfileScreen extends StatelessWidget {
           Center(
             child: TextButton.icon(
               style: TextButton.styleFrom(foregroundColor: AppColors.emergency),
-              onPressed: () => Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const LoginGate()),
-                (route) => false,
-              ),
+              onPressed: () async {
+                final navigator = Navigator.of(context);
+                await appState.signOut();
+                navigator.pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const LoginGate()),
+                  (route) => false,
+                );
+              },
               icon: const Icon(Icons.logout),
               label: const Text('Çıkış yap',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),

@@ -1,0 +1,258 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+import '../theme.dart';
+
+/// Haritalı ekranların ortak parçaları: örnek konum, mesafe/yön hesabı
+/// ve basit, internetsiz çalışan küçük harita.
+
+/// Örnek konum (Serdivan). Gerçekte telefonun konumu kullanılır.
+const double myLat = 40.7600;
+const double myLng = 30.3640;
+
+const double _earth = 6371000;
+
+double _rad(double d) => d * pi / 180;
+
+/// Benim konumumdan kuş uçuşu mesafe (metre).
+int distanceTo(double lat, double lng) {
+  final dLat = _rad(lat - myLat);
+  final dLng = _rad(lng - myLng);
+  final a = sin(dLat / 2) * sin(dLat / 2) +
+      cos(_rad(myLat)) * cos(_rad(lat)) * sin(dLng / 2) * sin(dLng / 2);
+  return (2 * _earth * asin(sqrt(a))).round();
+}
+
+/// Kuzeyden saat yönünde açı (derece).
+double bearingTo(double lat, double lng) {
+  final y = sin(_rad(lng - myLng)) * cos(_rad(lat));
+  final x = cos(_rad(myLat)) * sin(_rad(lat)) -
+      sin(_rad(myLat)) * cos(_rad(lat)) * cos(_rad(lng - myLng));
+  return (atan2(y, x) * 180 / pi + 360) % 360;
+}
+
+String directionName(double bearing) {
+  const names = ['kuzey', 'kuzeydoğu', 'doğu', 'güneydoğu', 'güney', 'güneybatı', 'batı', 'kuzeybatı'];
+  return names[((bearing + 22.5) % 360 ~/ 45)];
+}
+
+String distanceText(int m) =>
+    m < 1000 ? '$m m' : '${(m / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
+
+int walkMinutes(int m) => max(1, (m / 80).ceil());
+
+class MapMarker {
+  const MapMarker({
+    required this.lat,
+    required this.lng,
+    required this.icon,
+    required this.color,
+    required this.label,
+    this.selected = false,
+    this.onTap,
+  });
+
+  final double lat;
+  final double lng;
+  final IconData icon;
+  final Color color;
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+}
+
+/// Ortada ben, çevrede işaretler. onTapMap verilirse haritaya dokunulan
+/// yerin koordinatı bildirilir (ör. yeni tehlike işaretlemek için).
+class AreaMap extends StatelessWidget {
+  const AreaMap({
+    super.key,
+    required this.markers,
+    this.onTapMap,
+    this.minRadiusMeters = 400,
+    this.hint,
+  });
+
+  final List<MapMarker> markers;
+  final void Function(double lat, double lng)? onTapMap;
+  final double minRadiusMeters;
+
+  /// Haritanın üstünde gösterilecek kısa yönerge.
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final onTapMap = this.onTapMap;
+    final hint = this.hint;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: AspectRatio(
+        aspectRatio: 1.25,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth;
+            final h = box.maxHeight;
+            final center = Offset(w / 2, h / 2);
+            var maxDist = minRadiusMeters;
+            for (final m in markers) {
+              maxDist = max(maxDist, distanceTo(m.lat, m.lng).toDouble());
+            }
+            final scale = (min(w, h) / 2 - 30) / maxDist;
+
+            Offset toScreen(double lat, double lng) {
+              final dx = _rad(lng - myLng) * cos(_rad(myLat)) * _earth;
+              final dy = _rad(lat - myLat) * _earth;
+              return center + Offset(dx * scale, -dy * scale);
+            }
+
+            void handleTap(TapUpDetails details) {
+              if (onTapMap == null) return;
+              final p = details.localPosition - center;
+              final metersEast = p.dx / scale;
+              final metersNorth = -p.dy / scale;
+              final lat = myLat + metersNorth / _earth * 180 / pi;
+              final lng = myLng + metersEast / (_earth * cos(_rad(myLat))) * 180 / pi;
+              onTapMap(lat, lng);
+            }
+
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: GestureDetector(
+                    onTapUp: handleTap,
+                    child: CustomPaint(painter: _MapPainter(scale: scale, maxDist: maxDist)),
+                  ),
+                ),
+                Positioned(
+                  left: center.dx - 12,
+                  top: center.dy - 12,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2F6FE0),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 4),
+                      ),
+                    ),
+                  ),
+                ),
+                for (final m in markers)
+                  Builder(builder: (context) {
+                    final o = toScreen(m.lat, m.lng);
+                    final size = m.selected ? 44.0 : 34.0;
+                    return Positioned(
+                      left: o.dx - size / 2,
+                      top: o.dy - size / 2,
+                      child: Semantics(
+                        button: m.onTap != null,
+                        label: m.label,
+                        child: GestureDetector(
+                          onTap: m.onTap,
+                          child: Container(
+                            width: size,
+                            height: size,
+                            decoration: BoxDecoration(
+                              color: m.color,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: m.selected ? 4 : 3),
+                            ),
+                            child: Icon(m.icon, color: Colors.white, size: m.selected ? 24 : 18),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                Positioned(
+                  right: 10,
+                  top: 10,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                      alignment: Alignment.center,
+                      child: const Text('K', style: TextStyle(fontWeight: FontWeight.w900)),
+                    ),
+                  ),
+                ),
+                if (hint != null)
+                  Positioned(
+                    left: 10,
+                    right: 54,
+                    top: 10,
+                    child: IgnorePointer(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: AppColors.text,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(hint,
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _MapPainter extends CustomPainter {
+  _MapPainter({required this.scale, required this.maxDist});
+
+  final double scale;
+  final double maxDist;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xFFE9EFE6));
+
+    final road = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(0, h * 0.62), Offset(w, h * 0.38), road);
+    canvas.drawLine(Offset(w * 0.3, 0), Offset(w * 0.42, h), road);
+    canvas.drawLine(Offset(w * 0.72, 0), Offset(w * 0.6, h), road..strokeWidth = 6);
+    final river = Path()
+      ..moveTo(0, h * 0.18)
+      ..quadraticBezierTo(w * 0.4, h * 0.05, w, h * 0.2);
+    canvas.drawPath(
+      river,
+      Paint()
+        ..color = const Color(0xFFBFD9E8)
+        ..strokeWidth = 12
+        ..style = PaintingStyle.stroke,
+    );
+
+    final center = Offset(w / 2, h / 2);
+    final ring = Paint()
+      ..color = const Color(0xFF9AA3A9)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    for (final r in const [250, 500, 1000, 2000, 3000]) {
+      if (r > maxDist * 1.05) continue;
+      final radius = r * scale;
+      canvas.drawCircle(center, radius, ring);
+      final label = TextPainter(
+        text: TextSpan(
+          text: r < 1000 ? '$r m' : '${r ~/ 1000} km',
+          style: const TextStyle(color: Color(0xFF5D666D), fontSize: 11, fontWeight: FontWeight.w700),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      label.paint(canvas, center + Offset(4, -radius - label.height));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MapPainter old) => old.scale != scale || old.maxDist != maxDist;
+}
