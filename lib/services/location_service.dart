@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 
 /// Konum isteğinin sonucu. real false ise varsayılan konum kullanılıyor.
 class LocationResult {
@@ -39,5 +42,32 @@ Future<LocationResult> fetchLocation() async {
     return LocationResult(position.latitude, position.longitude, real: true);
   } catch (_) {
     return fallback('Konum alınamadı');
+  }
+}
+
+/// Koordinatın semt ve il adını OpenStreetMap'ten (Nominatim) bulur,
+/// ör. "Sakarya, Serdivan". Bulunamazsa null.
+Future<String?> fetchPlaceName(double lat, double lng) async {
+  try {
+    final uri = Uri.parse('https://nominatim.openstreetmap.org/reverse').replace(queryParameters: {
+      'format': 'jsonv2',
+      'lat': lat.toStringAsFixed(5),
+      'lon': lng.toStringAsFixed(5),
+      'zoom': '14',
+      'accept-language': 'tr',
+    });
+    final response = await http.get(uri).timeout(const Duration(seconds: 8));
+    if (response.statusCode != 200) return null;
+    final data = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    final a = (data['address'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final city = (a['province'] ?? a['state'] ?? a['city']) as String?;
+    final district = (a['town'] ?? a['county'] ?? a['city_district'] ?? a['suburb']) as String?;
+    final parts = [
+      if (city != null) city,
+      if (district != null && district != city) district,
+    ];
+    return parts.isEmpty ? null : parts.join(', ');
+  } catch (_) {
+    return null;
   }
 }

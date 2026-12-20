@@ -79,8 +79,8 @@ class MapMarker {
   final VoidCallback? onTap;
 }
 
-/// OpenStreetMap harita karoları. Uygulamada koyulaştırılarak gösterilir
-/// (darkModeTileBuilder). Anahtar istemez.
+/// OpenStreetMap harita karoları.
+/// Anahtar istemez.
 const String mapTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 /// Haritayı kullanan uygulamanın adı (karo sunucusu bunu ister).
@@ -147,7 +147,7 @@ class AreaMap extends StatelessWidget {
       maxDist = max(maxDist, distanceTo(m.lat, m.lng).toDouble());
     }
     return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: AspectRatio(
         aspectRatio: 1.25,
         child: LayoutBuilder(
@@ -161,7 +161,7 @@ class AreaMap extends StatelessWidget {
                     options: MapOptions(
                       initialCenter: LatLng(myLat, myLng),
                       initialZoom: zoomForRadius(maxDist * 1.1, half),
-                      backgroundColor: const Color(0xFF182636),
+                      backgroundColor: AppColors.surfaceHigh,
                       interactionOptions: const InteractionOptions(
                         flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                       ),
@@ -174,7 +174,6 @@ class AreaMap extends StatelessWidget {
                         urlTemplate: mapTileUrl,
                         userAgentPackageName: mapUserAgent,
                         maxZoom: 19,
-                        tileBuilder: darkModeTileBuilder,
                       ),
                       MarkerLayer(
                         markers: [
@@ -195,8 +194,8 @@ class AreaMap extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
-                          color: const Color(0xE60C141D),
-                          borderRadius: BorderRadius.circular(12),
+                          color: const Color(0xEB1F2523),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           border: Border.all(color: AppColors.border),
                         ),
                         child: Text(hint,
@@ -230,7 +229,7 @@ class AreaMap extends StatelessWidget {
               border: Border.all(color: Colors.white, width: m.selected ? 4 : 3),
               boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 6)],
             ),
-            child: Icon(m.icon, color: Colors.white, size: m.selected ? 24 : 18),
+            child: Icon(m.icon, color: onColor(m.color), size: m.selected ? 24 : 18),
           ),
         ),
       ),

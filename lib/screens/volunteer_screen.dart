@@ -83,7 +83,7 @@ class VolunteerScreen extends StatelessWidget {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.emergency,
-              minimumSize: const Size(88, 44),
+              minimumSize: const Size(88, 48),
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Ayrıl'),
@@ -133,7 +133,7 @@ class VolunteerScreen extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
         child: Text(
           'Sağlıkla ilgili becerilerde çağrı alabilmek için belgen doğrulanmalı.',
-          style: TextStyle(fontSize: 13, color: AppColors.muted),
+          style: TextStyle(fontSize: 14, color: AppColors.muted),
         ),
       ),
       const SectionTitle('Yanındaki ekipman'),
@@ -151,7 +151,7 @@ class VolunteerScreen extends StatelessWidget {
       ),
       const SectionTitle('Çağrı tercihlerin'),
       Panel(
-        padding: const EdgeInsets.fromLTRB(16, 14, 8, 6),
+        padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -234,13 +234,13 @@ class _JoinView extends StatelessWidget {
                 height: 60,
                 decoration: BoxDecoration(
                   color: AppColors.safeSoft,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: const Icon(Icons.volunteer_activism, color: AppColors.safe, size: 32),
               ),
               const SizedBox(height: 16),
               const Text('Yakınındakilere ilk sen ulaş',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, height: 1.15)),
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.15)),
               const SizedBox(height: 8),
               const Text(
                 'Ekipler gelene kadar geçen ilk dakikalar hayat kurtarır. Eğitimin varsa, '
@@ -294,7 +294,7 @@ class _HowStep extends StatelessWidget {
             child: Text('$number',
                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,7 +325,7 @@ class _StatusCard extends StatelessWidget {
     final available = state.volunteerAvailable;
     return Panel(
       color: available ? AppColors.safeSoft : AppColors.surface,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -336,19 +336,19 @@ class _StatusCard extends StatelessWidget {
                 height: 48,
                 decoration: BoxDecoration(
                   color: available ? AppColors.safe : AppColors.track,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Icon(Icons.volunteer_activism,
                     color: available ? Colors.white : AppColors.muted),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       available ? 'Müsaitsin' : 'Şu an müsait değilsin',
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                     ),
                     Text(
                       available
@@ -391,7 +391,7 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(value, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+          Text(value, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
           Text(label, style: const TextStyle(color: AppColors.muted)),
         ],
       ),
@@ -436,7 +436,7 @@ class _CallsSection extends StatelessWidget {
       children: [
         for (final c in calls)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 12),
             child: _CallCard(call: c, hasSkill: state.volunteerSkills.contains(c.skill)),
           ),
       ],
@@ -463,7 +463,7 @@ class _CallCard extends StatelessWidget {
                 height: 44,
                 decoration: BoxDecoration(
                   color: AppColors.emergencySoft,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Icon(call.icon, color: AppColors.emergency),
               ),
@@ -473,7 +473,7 @@ class _CallCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(call.title,
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                     Text(call.detail, style: const TextStyle(color: AppColors.muted)),
                   ],
                 ),
@@ -488,7 +488,7 @@ class _CallCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Tag(
             hasSkill ? 'Becerine uygun: ${call.skill}' : 'Gereken beceri: ${call.skill}',
             color: hasSkill ? AppColors.safe : AppColors.muted,
@@ -503,7 +503,7 @@ class _CallCard extends StatelessWidget {
                   child: const Text('Geç'),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 flex: 2,
                 child: FilledButton(
@@ -541,7 +541,7 @@ class _ActiveCallCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Yoldasın: ${call.title}',
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                     Text('${call.distance}, yürüyerek yaklaşık ${call.walkMinutes} dk',
                         style: const TextStyle(color: AppColors.muted)),
                   ],
@@ -549,12 +549,12 @@ class _ActiveCallCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(call.detail, style: const TextStyle(fontWeight: FontWeight.w600)),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           const Text(
             'Yardım isteyen kişiye geldiğin bildirildi. AFAD ekipleri de haberdar (demo).',
-            style: TextStyle(fontSize: 13, color: AppColors.muted),
+            style: TextStyle(fontSize: 14, color: AppColors.muted),
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
@@ -601,7 +601,7 @@ class _SkillRow extends StatelessWidget {
               width: 30,
               child: Icon(skill.icon, color: selected ? AppColors.text : AppColors.muted),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -616,22 +616,22 @@ class _SkillRow extends StatelessWidget {
                   ),
                   if (selected && skill.needsCert)
                     Padding(
-                      padding: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.only(top: 8),
                       child: switch (cert) {
                         CertStatus.none => InkWell(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                             onTap: () => state.uploadCert(skill.name),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                               decoration: BoxDecoration(
                                 border: Border.all(color: AppColors.info),
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
                               ),
                               child: const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(Icons.file_upload, size: 16, color: AppColors.info),
-                                  SizedBox(width: 6),
+                                  SizedBox(width: 8),
                                   Text('Belge yükle',
                                       style: TextStyle(
                                           color: AppColors.info, fontWeight: FontWeight.w700)),

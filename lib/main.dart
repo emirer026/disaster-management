@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
-import 'app_state.dart';
-import 'home_page.dart';
+import 'hz/hz_admin.dart';
+import 'hz/hz_app.dart';
+import 'hz/hz_firebase.dart';
 import 'login.dart';
-import 'screens/status_screen.dart';
-import 'services/api_client.dart';
-import 'services/session_store.dart';
 import 'theme.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await HzFirebase.init();
   runApp(const MyApp());
 }
 
@@ -17,20 +17,17 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppScope(
-      notifier: appState,
-      child: MaterialApp(
-        title: 'Hazır',
-        debugShowCheckedModeBanner: false,
-        theme: buildAppTheme(),
-        home: const LoginGate(),
-      ),
+    return MaterialApp(
+      title: 'Akım',
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(),
+      home: const LoginGate(),
     );
   }
 }
 
-/// Uygulama açılınca: "Beni hatırla" ile kayıtlı oturum varsa doğrudan ana
-/// ekrana geçer, yoksa giriş ekranını gösterir.
+/// Uygulama açılınca: "Beni hatırla" ile açık bir Firebase oturumu varsa
+/// doğrudan ana ekrana geçer, yoksa giriş ekranını gösterir.
 class LoginGate extends StatefulWidget {
   const LoginGate({super.key});
 
@@ -48,16 +45,14 @@ class _LoginGateState extends State<LoginGate> {
   }
 
   Future<void> _tryRememberedSession() async {
-    final token = await SessionStore.token();
-    if (token != null) {
+    final user = HzFirebase.user;
+    if (user != null) {
       try {
-        final json = await Api.post('/auth/session', {'token': token}) as Map<String, dynamic>;
-        await appState.signIn(json, token: token);
+        await HzFirebase.ensureProfile(user);
         if (mounted) _openHome();
         return;
-      } on ApiException catch (e) {
-        // Anahtar geçersizse sil; sunucu kapalıysa sakla, sonra tekrar denenir.
-        if (!e.offline) await SessionStore.clearToken();
+      } catch (_) {
+        // İnternet yoksa giriş ekranı gösterilir; oturum açık kalır.
       }
     }
     if (mounted) setState(() => _checking = false);
@@ -65,7 +60,7 @@ class _LoginGateState extends State<LoginGate> {
 
   void _openHome() {
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const HomeShell()),
+      MaterialPageRoute(builder: (_) => const HzApp()),
     );
   }
 
@@ -91,7 +86,11 @@ class _LoginGateState extends State<LoginGate> {
       onLoggedIn: _openHome,
       // Giriş yapmadan acil durum ekranı açılır.
       onEmergency: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const StatusScreen()),
+        MaterialPageRoute(builder: (_) => const HzApp(initialTab: 'aninda')),
+      ),
+      // Yetkili paneli: yalnızca users/{uid}.isAdmin = true olan hesaplar.
+      onAdmin: () => Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const AdminApp()),
       ),
     );
   }

@@ -53,7 +53,7 @@ class _FloodReportScreenState extends State<FloodReportScreen> {
         padding: const EdgeInsets.all(20),
         children: [
           const Text('Bulunduğun yerde su ne kadar?',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,

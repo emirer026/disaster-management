@@ -78,7 +78,7 @@ class _HazardMapScreenState extends State<HazardMapScreen> {
                       children: [
                         Text(
                           'Yakınında ${near.length} tehlike var',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                         ),
                         Text(
                           '${near.first.type.label}: ${distanceText(distanceTo(near.first.lat, near.first.lng))} '
@@ -160,7 +160,7 @@ class _HazardMapScreenState extends State<HazardMapScreen> {
                     label: const Text('Bulunduğum yer'),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => setState(() {
@@ -232,15 +232,15 @@ class _HazardDetail extends StatelessWidget {
               Container(
                 width: 46,
                 height: 46,
-                decoration: BoxDecoration(color: h.type.color, borderRadius: BorderRadius.circular(14)),
-                child: Icon(h.type.icon, color: Colors.white),
+                decoration: BoxDecoration(color: h.type.color, borderRadius: BorderRadius.circular(AppRadius.md)),
+                child: Icon(h.type.icon, color: onColor(h.type.color)),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(h.type.label, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                    Text(h.type.label, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                     Text('${timeAgo(h.createdAt)} işaretlendi · ${h.confirmations} kişi gördü',
                         style: const TextStyle(color: AppColors.muted)),
                   ],
@@ -260,7 +260,7 @@ class _HazardDetail extends StatelessWidget {
                 angle: bearing * pi / 180,
                 child: const Icon(Icons.navigation, color: Color(0xFF2F6FE0), size: 32),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Text('${distanceText(distance)} ${directionName(bearing)} yönünde',
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             ],
@@ -269,7 +269,7 @@ class _HazardDetail extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: AppColors.warningSoft, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: AppColors.warningSoft, borderRadius: BorderRadius.circular(AppRadius.md)),
             child: Text(h.type.advice, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.4)),
           ),
           const SizedBox(height: 12),
@@ -323,21 +323,21 @@ class _HazardRow extends StatelessWidget {
     return Material(
       color: selected ? AppColors.infoSoft : AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(color: selected ? AppColors.info : AppColors.hairline, width: selected ? 2 : 1),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Row(
             children: [
               Container(
                 width: 44,
                 height: 44,
-                decoration: BoxDecoration(color: h.type.color, borderRadius: BorderRadius.circular(14)),
-                child: Icon(h.type.icon, color: Colors.white),
+                decoration: BoxDecoration(color: h.type.color, borderRadius: BorderRadius.circular(AppRadius.md)),
+                child: Icon(h.type.icon, color: onColor(h.type.color)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -405,14 +405,14 @@ class _NewHazardSheetState extends State<_NewHazardSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Ne gördün?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+              const Text('Ne gördün?', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
               Text(
                 widget.distance < 15
                     ? 'Bulunduğun yere işaretlenecek'
                     : 'Senden ${distanceText(widget.distance)} uzağa işaretlenecek',
                 style: const TextStyle(color: AppColors.muted),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               LayoutBuilder(
                 builder: (context, box) {
                   final width = (box.maxWidth - 8) / 2;
@@ -425,22 +425,22 @@ class _NewHazardSheetState extends State<_NewHazardSheet> {
                           width: width,
                           child: Material(
                             color: t == type ? t.color : AppColors.background,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                               onTap: () => setState(() => _type = t),
                               child: Padding(
                                 padding: const EdgeInsets.all(12),
                                 child: Row(
                                   children: [
-                                    Icon(t.icon, color: t == type ? Colors.white : t.color),
+                                    Icon(t.icon, color: t == type ? onColor(t.color) : t.color),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
                                         t.label,
                                         style: TextStyle(
                                           fontWeight: FontWeight.w800,
-                                          color: t == type ? Colors.white : AppColors.text,
+                                          color: t == type ? onColor(t.color) : AppColors.text,
                                         ),
                                       ),
                                     ),
@@ -463,7 +463,7 @@ class _NewHazardSheetState extends State<_NewHazardSheet> {
                   border: OutlineInputBorder(),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               FilledButton(
                 onPressed: type == null
                     ? () => showMessage(context, 'Önce ne gördüğünü seç')

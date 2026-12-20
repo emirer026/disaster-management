@@ -124,7 +124,7 @@ class _ConditionsDialogState extends State<_ConditionsDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Vazgeç')),
         FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+          style: FilledButton.styleFrom(minimumSize: const Size(88, 48)),
           onPressed: () => Navigator.of(context).pop(_selected.toList()),
           child: const Text('Kaydet'),
         ),
@@ -159,7 +159,7 @@ class FamilyMemberScreen extends StatelessWidget {
             child: const Text('Vazgeç'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+            style: FilledButton.styleFrom(minimumSize: const Size(88, 48)),
             onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
             child: const Text('Kaydet'),
           ),
@@ -187,7 +187,7 @@ class FamilyMemberScreen extends StatelessWidget {
                 Row(
                   children: [
                     Icon(member.status.icon, color: member.status.color, size: 40),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 16),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,7 +195,7 @@ class FamilyMemberScreen extends StatelessWidget {
                           Text(member.status.label,
                               style: TextStyle(
                                   fontSize: 20,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w800,
                                   color: member.status.color)),
                           Text(member.plan.label,
                               style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -259,7 +259,7 @@ class FamilyMemberScreen extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
                       'Son bildiren: ${member.updatedBy}, ${formatClock(updatedAt)}',
-                      style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                      style: const TextStyle(fontSize: 14, color: AppColors.muted),
                     ),
                   ),
               ],
@@ -292,14 +292,14 @@ class FamilyMemberScreen extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: () => _editNote(context),
             icon: const Icon(Icons.edit_note),
             label: Text(member.note.isEmpty ? 'Not ekle' : 'Notu değiştir'),
           ),
           if (member.hasPhone) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () => showMessage(context, 'Demo: arama yapılmaz (${member.phone})'),
               icon: const Icon(Icons.phone),
@@ -443,7 +443,7 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
     final errorText = error == null
         ? const SizedBox.shrink()
         : Padding(
-            padding: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.only(top: 12),
             child: Text(error,
                 style: const TextStyle(color: AppColors.emergency, fontWeight: FontWeight.w700)),
           );
@@ -459,9 +459,9 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
               Text(
                 '${_phone.text.trim()} numarasına 4 haneli bir kod gönderdik. '
                 '${_name.text.trim()} kodu sana söylesin.',
-                style: const TextStyle(fontSize: 15, height: 1.4),
+                style: const TextStyle(fontSize: 16, height: 1.4),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               TextField(
                 controller: _code,
                 autofocus: true,
@@ -475,13 +475,13 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
                 decoration: const InputDecoration(counterText: '', hintText: '••••'),
               ),
               errorText,
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: AppColors.warningSoft,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Text(
                     _demoCode == null
@@ -506,7 +506,7 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
             child: const Text('Geri'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+            style: FilledButton.styleFrom(minimumSize: const Size(88, 48)),
             onPressed: _busy ? null : _verify,
             child: _busy
                 ? const SizedBox(
@@ -609,7 +609,7 @@ class _AddFamilyDialogState extends State<_AddFamilyDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Vazgeç')),
         FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+          style: FilledButton.styleFrom(minimumSize: const Size(88, 48)),
           onPressed: _busy ? null : _next,
           child: _busy
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))

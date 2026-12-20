@@ -1,15 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart' show LatLng;
 
+import 'app_header.dart';
 import 'app_state.dart';
 import 'bag.dart';
 import 'models.dart';
 import 'report_widgets.dart';
 import 'modules.dart';
-import 'screens/map_common.dart';
-import 'screens/nearby_screen.dart';
-import 'services/places_service.dart';
+import 'screens/messages_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/quake_bag_screen.dart';
 import 'screens/status_screen.dart';
@@ -24,24 +21,11 @@ Color phaseColor(Phase phase) => switch (phase) {
       Phase.after => AppColors.after,
     };
 
-/// Bölümün zemin rengi: koyu, bölüm rengine çalan.
-Color _phaseBackground(Phase phase) => switch (phase) {
-      Phase.before => const Color(0xFF0B1520),
-      Phase.during => const Color(0xFF1A0B0F),
-      Phase.after => const Color(0xFF0A1813),
-    };
+// Zemin ve yüzeyler her bölümde aynı: renk yalnızca bölüm seçicide,
+// kart şeridinde ve piktogramlarda anlam taşır.
+Color _cardColor(Phase _) => AppColors.surface;
+Color _cardBorder(Phase _) => AppColors.hairline;
 
-/// Bölümdeki kartların rengi.
-Color _cardColor(Phase phase) => Color.alphaBlend(phaseColor(phase).withAlpha(22), AppColors.surface);
-
-/// Bölümdeki kartların çerçevesi.
-Color _cardBorder(Phase phase) => Color.alphaBlend(phaseColor(phase).withAlpha(45), AppColors.hairline);
-
-IconData _phaseIcon(Phase phase) => switch (phase) {
-      Phase.before => Icons.shield_outlined,
-      Phase.during => Icons.sensors,
-      Phase.after => Icons.healing_outlined,
-    };
 
 String _phaseHint(Phase phase) => switch (phase) {
       Phase.before => 'Afet gelmeden hazırlıklı ol',
@@ -78,8 +62,8 @@ void _open(BuildContext context, WidgetBuilder builder) {
   Navigator.of(context).push(MaterialPageRoute(builder: builder));
 }
 
-/// Ana ekran: üstte Önce / Anında / Sonra, altında afet türü,
-/// ortada o bölümün uygulamaları. Bölümler arasında kaydırarak da geçilir.
+/// Ana ekran: üstte afet türü, ortada seçili bölümün uygulamaları,
+/// altta Önce / Anında / Sonra / Mesajlar / Profil menüsü.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -88,7 +72,8 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  late final PageController _pages = PageController(initialPage: appState.phase.index);
+  /// 0-2: Önce, Anında, Sonra. 3: Mesajlar. 4: Profil.
+  late int _tab = appState.phase.index;
 
   @override
   void initState() {
@@ -102,71 +87,151 @@ class _HomeShellState extends State<HomeShell> {
     });
   }
 
-  @override
-  void dispose() {
-    _pages.dispose();
-    super.dispose();
-  }
-
-  void _goTo(Phase phase) {
-    appState.setPhase(phase);
-    _pages.animateToPage(
-      phase.index,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
-    );
+  void _select(int tab) {
+    if (tab < Phase.values.length) appState.setPhase(Phase.values[tab]);
+    setState(() => _tab = tab);
   }
 
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    final phase = state.phase;
-    return Scaffold(
-      backgroundColor: _phaseBackground(phase),
-      body: AnimatedContainer(
-        duration: const Duration(milliseconds: 350),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color.alphaBlend(phaseColor(phase).withAlpha(40), _phaseBackground(phase)),
-              _phaseBackground(phase),
-            ],
-            stops: const [0, 0.45],
-          ),
+    final phaseTab = _tab < Phase.values.length;
+    final Widget body;
+    if (_tab == 3) {
+      body = const MessagesScreen();
+    } else if (_tab == 4) {
+      body = const ProfileScreen();
+    } else {
+      final phase = Phase.values[_tab];
+      body = SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const AppHeader(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, 0),
+              child: _DisasterSelector(current: state.disaster, onSelect: state.setDisaster),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.xs),
+              child: _Greeting(onProfile: () => _select(4)),
+            ),
+            if (state.syncError != null) _SyncBanner(message: state.syncError!),
+            Expanded(child: _PhasePage(key: ValueKey(phase), phase: phase)),
+          ],
         ),
-        child: SafeArea(
-          bottom: false,
-          child: Column(
+      );
+    }
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: body,
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (phaseTab) const _EmergencyButton(),
+          _BottomNav(
+            current: _tab,
+            unread: unreadMessageCount(state),
+            onSelect: _select,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Alt menü
+// ---------------------------------------------------------------------------
+
+class _NavItem {
+  const _NavItem(this.label, this.icon, this.color);
+  final String label;
+  final IconData icon;
+  final Color color;
+}
+
+const List<_NavItem> _navItems = [
+  _NavItem('Önce', Icons.shield_outlined, AppColors.before),
+  _NavItem('Anında', Icons.monitor_heart_outlined, AppColors.during),
+  _NavItem('Sonra', Icons.medical_services_outlined, AppColors.after),
+  _NavItem('Mesajlar', Icons.chat_bubble_outline, AppColors.primary),
+  _NavItem('Profil', Icons.person_outline, AppColors.primary),
+];
+
+class _BottomNav extends StatelessWidget {
+  const _BottomNav({required this.current, required this.unread, required this.onSelect});
+
+  final int current;
+  final int unread;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.hairline)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: Row(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                child: _PhaseSelector(current: phase, onSelect: _goTo),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: _DisasterSelector(current: state.disaster, onSelect: state.setDisaster),
-              ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 14, 8, 4),
-                child: _Greeting(),
-              ),
-              if (state.syncError != null) _SyncBanner(message: state.syncError!),
-              Expanded(
-                child: PageView(
-                  controller: _pages,
-                  onPageChanged: (i) => appState.setPhase(Phase.values[i]),
-                  children: [
-                    for (final p in Phase.values) _PhasePage(phase: p),
-                  ],
-                ),
-              ),
+              for (var i = 0; i < _navItems.length; i++)
+                Expanded(child: _navButton(_navItems[i], i)),
             ],
           ),
         ),
       ),
-      bottomNavigationBar: _EmergencyButton(phase: phase),
+    );
+  }
+
+  Widget _navButton(_NavItem item, int index) {
+    final selected = index == current;
+    final color = selected ? item.color : AppColors.muted;
+    Widget icon = Icon(item.icon, color: color, size: 24);
+    if (index == 3 && unread > 0) {
+      icon = Badge(
+        backgroundColor: AppColors.emergency,
+        label: Text('$unread'),
+        child: icon,
+      );
+    }
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: () => onSelect(index),
+        child: Column(
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              height: 3,
+              margin: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+              decoration: BoxDecoration(
+                color: selected ? item.color : Colors.transparent,
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(2)),
+              ),
+            ),
+            const Spacer(),
+            icon,
+            const SizedBox(height: AppSpace.xs),
+            Text(
+              item.label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: color,
+              ),
+            ),
+            const Spacer(),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -174,65 +239,6 @@ class _HomeShellState extends State<HomeShell> {
 // ---------------------------------------------------------------------------
 // Üst kısım
 // ---------------------------------------------------------------------------
-
-/// Önce / Anında / Sonra seçici.
-class _PhaseSelector extends StatelessWidget {
-  const _PhaseSelector({required this.current, required this.onSelect});
-
-  final Phase current;
-  final ValueChanged<Phase> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: _cardColor(current),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _cardBorder(current)),
-      ),
-      child: Row(
-        children: [
-          for (final phase in Phase.values)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: phase == current,
-                child: Material(
-                  color: phase == current ? phaseColor(phase) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => onSelect(phase),
-                    child: SizedBox(
-                      height: 44,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (phase == current) ...[
-                            Icon(_phaseIcon(phase), size: 18, color: Colors.white),
-                            const SizedBox(width: 6),
-                          ],
-                          Text(
-                            phase.label,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: phase == current ? FontWeight.w800 : FontWeight.w600,
-                              color: phase == current ? Colors.white : AppColors.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
 
 /// Deprem / Sel / Yangın seçici.
 class _DisasterSelector extends StatelessWidget {
@@ -248,7 +254,7 @@ class _DisasterSelector extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: _cardColor(phase),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: _cardBorder(phase)),
       ),
       child: Row(
@@ -261,13 +267,13 @@ class _DisasterSelector extends StatelessWidget {
                 child: Material(
                   color: d == current ? AppColors.surfaceHigh : Colors.transparent,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.sm + 2),
                     side: BorderSide(
                       color: d == current ? AppColors.border : Colors.transparent,
                     ),
                   ),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.sm + 2),
                     onTap: () => onSelect(d),
                     child: SizedBox(
                       height: 40,
@@ -300,7 +306,9 @@ class _DisasterSelector extends StatelessWidget {
 
 /// Profil resmi, selamlama ve bildirim zili.
 class _Greeting extends StatelessWidget {
-  const _Greeting();
+  const _Greeting({required this.onProfile});
+
+  final VoidCallback onProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -314,14 +322,13 @@ class _Greeting extends StatelessWidget {
           label: 'Profilim',
           child: InkWell(
             customBorder: const CircleBorder(),
-            onTap: () => _open(context, (_) => const ProfileScreen()),
+            onTap: onProfile,
             child: Container(
               width: 46,
               height: 46,
               decoration: BoxDecoration(
-                color: phaseColor(state.phase).withAlpha(60),
+                color: AppColors.soft(phaseColor(state.phase)),
                 shape: BoxShape.circle,
-                border: Border.all(color: phaseColor(state.phase), width: 2),
               ),
               alignment: Alignment.center,
               child: Text(initial,
@@ -347,7 +354,6 @@ class _Greeting extends StatelessWidget {
             ],
           ),
         ),
-        const _NotificationButton(),
       ],
     );
   }
@@ -367,7 +373,7 @@ class _SyncBanner extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
         decoration: BoxDecoration(
           color: AppColors.warningSoft,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.sm + 2),
           border: Border.all(color: AppColors.warning.withAlpha(120)),
         ),
         child: Row(
@@ -396,7 +402,7 @@ class _SyncBanner extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _PhasePage extends StatelessWidget {
-  const _PhasePage({required this.phase});
+  const _PhasePage({super.key, required this.phase});
 
   final Phase phase;
 
@@ -409,22 +415,23 @@ class _PhasePage extends StatelessWidget {
         .where((m) => m.id != 'volunteer')
         .toList();
     final tracked = modules.where((m) => _isDone(m.id, state) != null).toList();
-    final doneCount = tracked.where((m) => _isDone(m.id, state) == true).length;
     final alerts = expiryAlerts(state);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
         if (phase == Phase.during) ...[
-          const _QuickReports(),
-          if (modules.isNotEmpty) const _ListLabel('Bu afete özel'),
+          const DuringPanel(),
+          if (modules.isNotEmpty) const SectionTitle('Bu afete özel'),
         ],
         if (phase == Phase.before && alerts.isNotEmpty) ...[
           _AlertCard(alerts: alerts),
           const SizedBox(height: 10),
         ],
         if (phase == Phase.before && tracked.isNotEmpty) ...[
-          _ProgressCard(done: doneCount, total: tracked.length),
+          _ProgressCard(tasks: [
+            for (final m in tracked) (title: m.title, done: _isDone(m.id, state) == true),
+          ]),
           const SizedBox(height: 10),
         ],
         if (phase == Phase.after) ...[
@@ -451,21 +458,6 @@ class _PhasePage extends StatelessWidget {
   }
 }
 
-class _ListLabel extends StatelessWidget {
-  const _ListLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
-      child: Text(text,
-          style: const TextStyle(
-              fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.muted)),
-    );
-  }
-}
 
 /// Bölüm rengine çalan, koyu kart.
 class _PhaseCard extends StatelessWidget {
@@ -473,7 +465,7 @@ class _PhaseCard extends StatelessWidget {
     required this.phase,
     required this.child,
     this.onTap,
-    this.padding = const EdgeInsets.all(14),
+    this.padding = const EdgeInsets.all(AppSpace.md + 2),
   });
 
   final Phase phase;
@@ -483,17 +475,11 @@ class _PhaseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: _cardColor(phase),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: _cardBorder(phase)),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(padding: padding, child: child),
-      ),
+    return SignCard(
+      accent: phaseColor(phase),
+      onTap: onTap,
+      padding: padding,
+      child: child,
     );
   }
 }
@@ -524,35 +510,27 @@ class _ModuleTile extends StatelessWidget {
       onTap: () => _open(context, module.builder),
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: color.withAlpha(40),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(module.icon, color: color, size: 26),
-          ),
-          const SizedBox(width: 14),
+          SignIcon(module.icon, color: AppColors.icon, size: 40),
+          const SizedBox(width: AppSpace.md + 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(module.title,
-                    style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                    style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w700, height: 1.15)),
                 const SizedBox(height: 2),
                 Text(module.subtitle,
-                    style: const TextStyle(fontSize: 13.5, color: AppColors.muted, height: 1.3)),
+                    style: const TextStyle(fontSize: 14, color: AppColors.muted, height: 1.3)),
                 if (bag != null && bag.total > 0) ...[
                   const SizedBox(height: 8),
                   Row(
                     children: [
                       Expanded(
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(3),
+                          borderRadius: BorderRadius.circular(2),
                           child: LinearProgressIndicator(
                             value: bag.ratio,
-                            minHeight: 6,
+                            minHeight: 4,
                             color: color,
                             backgroundColor: AppColors.track,
                           ),
@@ -566,77 +544,75 @@ class _ModuleTile extends StatelessWidget {
                 ],
                 if (note != null) ...[
                   const SizedBox(height: 6),
-                  Tag(note, color: color, background: color.withAlpha(35)),
+                  Tag(note, color: AppColors.textSecondary, background: AppColors.track),
                 ],
               ],
             ),
           ),
           const SizedBox(width: 8),
           if (done == true)
-            const Icon(Icons.check_circle, color: AppColors.safe, size: 26)
+            const Icon(Icons.check_circle, color: AppColors.safe, size: 24)
           else
-            const Icon(Icons.chevron_right, color: AppColors.muted),
+            const Icon(Icons.chevron_right, color: AppColors.faint),
         ],
       ),
     );
   }
 }
 
-/// Önce bölümündeki hazırlık halkası.
+/// Önce bölümündeki hazırlık durumu: her görev bir bölme.
+/// Hangi görevin kaldığı adıyla görünür; sadece yüzde değil.
 class _ProgressCard extends StatelessWidget {
-  const _ProgressCard({required this.done, required this.total});
+  const _ProgressCard({required this.tasks});
 
-  final int done;
-  final int total;
+  final List<({String title, bool done})> tasks;
 
   @override
   Widget build(BuildContext context) {
-    final ratio = total == 0 ? 0.0 : done / total;
-    final percent = (ratio * 100).round();
-    final level = done == total
-        ? 'Tam hazırsın'
-        : (ratio >= 0.5 ? 'Seviye 2: İyi gidiyor' : 'Seviye 1: Temel hazırlık');
+    final done = tasks.where((t) => t.done).length;
+    final total = tasks.length;
+    final left = tasks.where((t) => !t.done).map((t) => t.title).toList();
     return _PhaseCard(
       phase: Phase.before,
-      padding: const EdgeInsets.all(16),
-      child: Row(
+      padding: const EdgeInsets.all(AppSpace.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 68,
-            height: 68,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                CircularProgressIndicator(
-                  value: ratio,
-                  strokeWidth: 7,
-                  strokeCap: StrokeCap.round,
-                  color: AppColors.before,
-                  backgroundColor: AppColors.track,
-                ),
-                Center(
-                  child: Text('%$percent',
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-                ),
-              ],
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const Expanded(
+                child: Text('Hazırlık',
+                    style: TextStyle(fontSize: 14, color: AppColors.muted, fontWeight: FontWeight.w600)),
+              ),
+              Text('$done',
+                  style: const TextStyle(
+                      fontSize: 28, fontWeight: FontWeight.w800, height: 1, color: AppColors.text)),
+              Text(' / $total',
+                  style: const TextStyle(fontSize: 18, color: AppColors.muted, height: 1.2)),
+            ],
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Hazırlık durumun',
-                    style: TextStyle(fontSize: 13, color: AppColors.muted)),
-                const SizedBox(height: 2),
-                Text(
-                  done == total ? 'Hepsi tamam' : '$done / $total görev tamamlandı',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          const SizedBox(height: AppSpace.md),
+          Row(
+            children: [
+              for (var i = 0; i < total; i++) ...[
+                if (i > 0) const SizedBox(width: AppSpace.xs),
+                Expanded(
+                  child: Container(
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: tasks[i].done ? AppColors.primary : AppColors.track,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 6),
-                Tag(level, color: AppColors.warning, background: AppColors.warningSoft),
               ],
-            ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.sm + 2),
+          Text(
+            left.isEmpty ? 'Hepsi tamam. Ayda bir çantanı kontrol et.' : 'Sırada: ${left.join(', ')}',
+            style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
           ),
         ],
       ),
@@ -647,180 +623,6 @@ class _ProgressCard extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Anında
 // ---------------------------------------------------------------------------
-
-/// Anında bölümü: tek dokunuşla anlık bildirim (binadan çıktım, sıkıştım...).
-class _QuickReports extends StatelessWidget {
-  const _QuickReports();
-
-  @override
-  Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    final reports = quickReports[state.disaster] ?? const <QuickReport>[];
-    final safe = reports.where((r) => r.isSafe).toList();
-    final others = reports.where((r) => !r.isSafe).toList();
-    final last = state.sentReports.isEmpty ? null : state.sentReports.first;
-    final earlier = state.sentReports.skip(1).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const _NearbyHelpCard(),
-        const SizedBox(height: 10),
-        if (last != null) ...[
-          LastReportCard(sent: last),
-          const SizedBox(height: 10),
-        ],
-        for (final r in safe) ...[
-          SafeReportButton(report: r),
-          const SizedBox(height: 10),
-        ],
-        LayoutBuilder(
-          builder: (context, box) {
-            final width = (box.maxWidth - 10) / 2;
-            return Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (final r in others) SizedBox(width: width, child: ReportCard(report: r)),
-              ],
-            );
-          },
-        ),
-        if (earlier.isNotEmpty) ...[
-          const _ListLabel('Önceki bildirimlerin'),
-          for (final sent in earlier)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-              child: Row(
-                children: [
-                  Icon(sent.report.icon, size: 18, color: sent.report.color),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(sent.report.title)),
-                  Text(formatClock(sent.time), style: const TextStyle(color: AppColors.muted)),
-                ],
-              ),
-            ),
-        ],
-      ],
-    );
-  }
-}
-
-/// Küçük harita: ortada sen, en yakın gerçek toplanma alanı ya da hastane.
-class _NearbyHelpCard extends StatelessWidget {
-  const _NearbyHelpCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    var targets = state.placesOf({PlaceKind.gathering});
-    if (targets.isEmpty) targets = state.placesOf({PlaceKind.hospital});
-    targets.sort((a, b) => distanceTo(a.lat, a.lng).compareTo(distanceTo(b.lat, b.lng)));
-    final nearest = targets.isEmpty ? null : targets.first;
-
-    final String text;
-    if (state.locating || state.placesLoading) {
-      text = 'Konumun ve çevren yükleniyor...';
-    } else if (state.placesError != null) {
-      text = 'Çevre bilgisi yüklenemedi. İnternetini kontrol et.';
-    } else if (nearest == null) {
-      text = 'Yakında kayıtlı toplanma alanı yok. Dokun, resmi listeye bak.';
-    } else {
-      final d = distanceTo(nearest.lat, nearest.lng);
-      text = 'En yakın ${nearest.kind.label.toLowerCase()}: ${nearest.name}, '
-          '${distanceText(d)} (yürüyerek ~${walkMinutes(d)} dk)';
-    }
-
-    return _PhaseCard(
-      phase: Phase.during,
-      padding: EdgeInsets.zero,
-      onTap: () => _open(context, (_) => const NearbyScreen()),
-      child: Column(
-        children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-            child: SizedBox(
-              height: 110,
-              width: double.infinity,
-              child: _MiniMap(target: nearest),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-            child: Row(
-              children: [
-                Icon(nearest?.kind.icon ?? Icons.place, size: 18,
-                    color: nearest?.kind.color ?? AppColors.muted),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(text,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                ),
-                const Icon(Icons.chevron_right, color: AppColors.muted),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Küçük, dokunulmayan gerçek harita: ortada sen, hedef yer işaretli.
-class _MiniMap extends StatelessWidget {
-  const _MiniMap({required this.target});
-
-  final RealPlace? target;
-
-  @override
-  Widget build(BuildContext context) {
-    final target = this.target;
-    final center = target == null
-        ? LatLng(myLat, myLng)
-        : LatLng((myLat + target.lat) / 2, (myLng + target.lng) / 2);
-    final zoom = target == null
-        ? 16.0
-        : zoomForRadius(distanceTo(target.lat, target.lng) / 2 + 60, 120);
-    return IgnorePointer(
-      child: FlutterMap(
-        key: ValueKey('mini-$myLat-$myLng-${target?.id}'),
-        options: MapOptions(
-          initialCenter: center,
-          initialZoom: zoom,
-          backgroundColor: const Color(0xFF1C1418),
-          interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
-        ),
-        children: [
-          TileLayer(
-            urlTemplate: mapTileUrl,
-            userAgentPackageName: mapUserAgent,
-            tileBuilder: darkModeTileBuilder,
-          ),
-          MarkerLayer(
-            markers: [
-              myLocationMarker(),
-              if (target != null)
-                Marker(
-                  point: LatLng(target.lat, target.lng),
-                  width: 28,
-                  height: 28,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: target.kind.color,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 3),
-                    ),
-                    child: Icon(target.kind.icon, color: Colors.white, size: 14),
-                  ),
-                ),
-            ],
-          ),
-          mapAttribution(),
-        ],
-      ),
-    );
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Sonra
@@ -845,7 +647,7 @@ class _VolunteerCard extends StatelessWidget {
               height: 48,
               decoration: BoxDecoration(
                 color: AppColors.safe.withAlpha(40),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.sm + 2),
               ),
               child: const Icon(Icons.volunteer_activism, color: AppColors.safe, size: 26),
             ),
@@ -910,85 +712,6 @@ class _VolunteerCard extends StatelessWidget {
 // Bildirimler
 // ---------------------------------------------------------------------------
 
-class _NotificationButton extends StatelessWidget {
-  const _NotificationButton();
-
-  @override
-  Widget build(BuildContext context) {
-    final alerts = expiryAlerts(AppScope.of(context));
-    return IconButton(
-      tooltip: 'Bildirimler',
-      iconSize: 28,
-      onPressed: () => _showAlerts(context, alerts),
-      icon: Badge(
-        isLabelVisible: alerts.isNotEmpty,
-        backgroundColor: AppColors.emergency,
-        label: Text('${alerts.length}'),
-        child: Icon(alerts.isEmpty ? Icons.notifications_none : Icons.notifications_active),
-      ),
-    );
-  }
-}
-
-void _showAlerts(BuildContext context, List<ExpiryAlert> alerts) {
-  showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (sheetContext) => SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        children: [
-          const Text('Bildirimler', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          if (alerts.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Text('Yeni bildirim yok.', style: TextStyle(color: AppColors.muted)),
-            ),
-          for (final a in alerts) _AlertTile(alert: a),
-          if (alerts.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: () {
-                Navigator.of(sheetContext).pop();
-                _open(context, (_) => const QuakeBagScreen());
-              },
-              child: const Text('Deprem çantasını aç'),
-            ),
-          ],
-        ],
-      ),
-    ),
-  );
-}
-
-class _AlertTile extends StatelessWidget {
-  const _AlertTile({required this.alert});
-
-  final ExpiryAlert alert;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = alert.expired ? AppColors.emergency : AppColors.warning;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Icon(alert.expired ? Icons.error_outline : Icons.schedule, color: color),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(alert.message,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-          ),
-          const SizedBox(width: 8),
-          Text(formatDate(alert.date), style: const TextStyle(color: AppColors.muted)),
-        ],
-      ),
-    );
-  }
-}
-
 class _AlertCard extends StatelessWidget {
   const _AlertCard({required this.alerts});
 
@@ -1001,11 +724,11 @@ class _AlertCard extends StatelessWidget {
     return Material(
       color: anyExpired ? AppColors.emergencySoft : AppColors.warningSoft,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(color: color.withAlpha(110)),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: () => _open(context, (_) => const QuakeBagScreen()),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -1036,48 +759,35 @@ class _AlertCard extends StatelessWidget {
 
 /// Alttaki büyük acil durum düğmesi. Sonra bölümünde turuncu.
 class _EmergencyButton extends StatelessWidget {
-  const _EmergencyButton({required this.phase});
-
-  final Phase phase;
+  const _EmergencyButton();
 
   @override
   Widget build(BuildContext context) {
-    final color = phase == Phase.after ? const Color(0xFFEF7B2D) : AppColors.emergency;
     return Container(
-      color: _phaseBackground(phase),
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [BoxShadow(color: color.withAlpha(90), blurRadius: 18)],
-          ),
-          child: Material(
-            color: color,
-            borderRadius: BorderRadius.circular(18),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () => _open(context, (_) => const StatusScreen()),
-              child: const SizedBox(
-                height: 60,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.warning_amber_rounded, color: Colors.white, size: 26),
-                    SizedBox(width: 10),
-                    Text(
-                      'ACİL DURUM',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
+      color: AppColors.background,
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.sm, AppSpace.lg, AppSpace.sm),
+      child: Material(
+        color: AppColors.emergencySoft,
+        shape: const StadiumBorder(side: BorderSide(color: AppColors.emergencyBorder)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: () => _open(context, (_) => const StatusScreen()),
+          child: const SizedBox(
+            height: 52,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.warning_amber_rounded, color: AppColors.emergency, size: 24),
+                SizedBox(width: AppSpace.sm),
+                Text(
+                  'Acil durum',
+                  style: TextStyle(
+                    color: AppColors.emergency,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),

@@ -93,6 +93,9 @@ class AppState extends ChangeNotifier {
 
   /// true: telefonun gerçek konumu. false: varsayılan konum (Sakarya merkez).
   bool locationReal = false;
+
+  /// Konumun semt adı, ör. "Sakarya, Serdivan". Bulunamadıysa null.
+  String? placeName;
   String? locationError;
   bool locating = false;
 
@@ -116,6 +119,10 @@ class AppState extends ChangeNotifier {
     locationError = result.error;
     locating = false;
     notifyListeners();
+    fetchPlaceName(lat, lng).then((name) {
+      placeName = name;
+      notifyListeners();
+    });
     if (result.real) {
       // AFAD ekipleri son konumu görebilsin.
       _push((id) => Api.post('/users/$id/location', {'latitude': lat, 'longitude': lng}),

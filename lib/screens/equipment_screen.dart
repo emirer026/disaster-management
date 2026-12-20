@@ -123,7 +123,7 @@ class _EquipmentScreenState extends State<EquipmentScreen> {
               child: Row(
                 children: [
                   const Icon(Icons.wifi_off, color: AppColors.emergency),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(child: Text(state.placesError!)),
                   TextButton(onPressed: state.loadPlaces, child: const Text('Tekrar dene')),
                 ],
@@ -134,7 +134,7 @@ class _EquipmentScreenState extends State<EquipmentScreen> {
           else
             for (final p in shown)
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: _PointCard(
                   place: p,
                   selected: p == selected,
@@ -178,12 +178,12 @@ class _PointCard extends StatelessWidget {
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(
             color: selected ? AppColors.info : AppColors.hairline, width: selected ? 2 : 1),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -197,7 +197,7 @@ class _PointCard extends StatelessWidget {
                     height: 46,
                     decoration: BoxDecoration(
                       color: (isMeetingPoint ? AppColors.info : p.kind.color).withAlpha(45),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: Icon(p.kind.icon, color: isMeetingPoint ? AppColors.info : p.kind.color),
                   ),
@@ -207,7 +207,7 @@ class _PointCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(p.name,
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                         Text(
                           p.address.isEmpty ? p.kind.label : '${p.kind.label} · ${p.address}',
                           style: const TextStyle(color: AppColors.muted),
@@ -247,14 +247,14 @@ class _PointCard extends StatelessWidget {
                   runSpacing: 8,
                   children: [
                     FilledButton.icon(
-                      style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                      style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                       onPressed: () => openDirections(p.lat, p.lng),
                       icon: const Icon(Icons.directions_walk),
                       label: const Text('Yol tarifi'),
                     ),
                     if (p.kind == PlaceKind.gathering)
                       OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                         onPressed: () {
                           appState.setMeetingPoint(isMeetingPoint ? null : p.name);
                           showMessage(

@@ -1,12 +1,16 @@
 plugins {
     id("com.android.application")
+    // START: FlutterFire Configuration
+    id("com.google.gms.google-services")
+    // END: FlutterFire Configuration
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
 android {
     namespace = "com.hackatlon.afad"
-    compileSdk = flutter.compileSdkVersion
+    // permission_handler en az Android SDK 37 ister.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

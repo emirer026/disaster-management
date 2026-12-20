@@ -53,7 +53,7 @@ class ProfileScreen extends StatelessWidget {
               'Konumun kapalıysa ya da telefonun yanında değilse ekipler bu adresi kullanır.',
               style: TextStyle(fontSize: 14, color: AppColors.muted, height: 1.4),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             TextField(
               controller: controller,
               autofocus: true,
@@ -72,7 +72,7 @@ class ProfileScreen extends StatelessWidget {
             child: const Text('Vazgeç'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+            style: FilledButton.styleFrom(minimumSize: const Size(88, 48)),
             onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
             child: const Text('Kaydet'),
           ),
@@ -99,7 +99,7 @@ class ProfileScreen extends StatelessWidget {
         children: [
           // Kişi kartı
           Panel(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(20),
             child: Row(
               children: [
                 CircleAvatar(
@@ -115,7 +115,7 @@ class ProfileScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(name,
-                          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                       Text(phone.isEmpty ? 'Telefon eklenmedi' : phone,
                           style: const TextStyle(color: AppColors.muted)),
                     ],
@@ -124,12 +124,12 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: AppColors.infoSoft,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
             child: const Row(
               children: [
@@ -163,7 +163,7 @@ class ProfileScreen extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
             child: Text(
               'Konumun kapalıysa ekipler bu adresi kullanır.',
-              style: TextStyle(fontSize: 13, color: AppColors.muted),
+              style: TextStyle(fontSize: 14, color: AppColors.muted),
             ),
           ),
 
@@ -172,7 +172,7 @@ class ProfileScreen extends StatelessWidget {
           _SectionCard(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: state.myConditions.isEmpty
@@ -202,7 +202,7 @@ class ProfileScreen extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
             child: Text(
               'Kurtarma ekipleri sana doğru müdahale edebilsin diye.',
-              style: TextStyle(fontSize: 13, color: AppColors.muted),
+              style: TextStyle(fontSize: 14, color: AppColors.muted),
             ),
           ),
 
@@ -237,7 +237,7 @@ class ProfileScreen extends StatelessWidget {
             child: Text(
               'Aile üyeleri birbirinin adına durum bildirebilir. Telefonunu evde unutan '
               'biri için sen bildirirsin.',
-              style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.4),
+              style: TextStyle(fontSize: 14, color: AppColors.muted, height: 1.4),
             ),
           ),
 
@@ -324,7 +324,7 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final count = this.count;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 26, 4, 10),
+      padding: const EdgeInsets.fromLTRB(4, 28, 4, 12),
       child: Row(
         children: [
           Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -391,7 +391,7 @@ class _ItemRow extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(width: 30, child: Icon(icon, color: iconColor, size: 26)),
-            const SizedBox(width: 14),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -430,11 +430,11 @@ class _AddRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
         child: Row(
           children: [
             SizedBox(width: 30, child: Icon(icon, color: AppColors.info, size: 24)),
-            const SizedBox(width: 14),
+            const SizedBox(width: 16),
             Text(label,
                 style: const TextStyle(
                     fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.info)),
@@ -503,7 +503,7 @@ class _TwoFieldDialogState extends State<_TwoFieldDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Vazgeç')),
         FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(88, 44)),
+          style: FilledButton.styleFrom(minimumSize: const Size(88, 48)),
           onPressed: _save,
           child: const Text('Kaydet'),
         ),

@@ -48,7 +48,7 @@ class _CarEscapeScreenState extends State<CarEscapeScreen> {
         padding: const EdgeInsets.all(20),
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.md),
             child: AspectRatio(
               aspectRatio: 4 / 3,
               child: TweenAnimationBuilder<double>(
@@ -65,7 +65,7 @@ class _CarEscapeScreenState extends State<CarEscapeScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Text(step.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+          Text(step.title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           Text(step.text, style: const TextStyle(fontSize: 16, height: 1.4)),
           const SizedBox(height: 20),
@@ -118,9 +118,9 @@ class _CarScenePainter extends CustomPainter {
 
     // Araç
     final body = RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.2, h * 0.5, w * 0.6, h * 0.24), const Radius.circular(14));
+        Rect.fromLTWH(w * 0.2, h * 0.5, w * 0.6, h * 0.24), const Radius.circular(AppRadius.md));
     final cabin = RRect.fromRectAndRadius(
-        Rect.fromLTWH(w * 0.3, h * 0.34, w * 0.38, h * 0.2), const Radius.circular(12));
+        Rect.fromLTWH(w * 0.3, h * 0.34, w * 0.38, h * 0.2), const Radius.circular(AppRadius.md));
     final carPaint = Paint()..color = const Color(0xFF3E4C59);
     canvas.drawRRect(cabin, carPaint);
     canvas.drawRRect(body, carPaint);
@@ -139,7 +139,7 @@ class _CarScenePainter extends CustomPainter {
       canvas.drawCircle(Offset(w * 0.48, h * 0.24), h * 0.045, person);
       canvas.drawRRect(
           RRect.fromRectAndRadius(
-              Rect.fromLTWH(w * 0.455, h * 0.27, w * 0.05, h * 0.07), const Radius.circular(6)),
+              Rect.fromLTWH(w * 0.455, h * 0.27, w * 0.05, h * 0.07), const Radius.circular(AppRadius.sm)),
           person);
     } else {
       canvas.drawCircle(Offset(w * 0.405, h * 0.42), h * 0.04, person);

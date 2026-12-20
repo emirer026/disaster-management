@@ -1,0 +1,76 @@
+rules_version = '2';
+
+// Hazır uygulaması Firestore güvenlik kuralları.
+// Firebase konsolu > Firestore Database > Rules sekmesine yapıştırıp "Publish" de.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isAdmin', false) == true;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Kullanıcı profili. isAdmin'i kullanıcı kendisi değiştiremez;
+    // yalnızca Firebase konsolundan elle verilir.
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid) && request.resource.data.get('isAdmin', false) == false;
+      allow update: if isOwner(uid)
+        && request.resource.data.get('isAdmin', false) == resource.data.get('isAdmin', false);
+
+      match /family/{memberId} {
+        allow read, write: if isOwner(uid);
+        allow read: if isAdmin();
+      }
+    }
+
+    // Acil ve "güvendeyim" bildirimleri.
+    match /reports/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow update: if isAdmin();
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // İhtiyaç talepleri.
+    match /requests/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow read, update: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // Gönüllü başvuruları: belge kimliği kullanıcının uid'si.
+    match /applications/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if (isOwner(uid) && request.resource.data.status == 0) || isAdmin();
+    }
+
+    // Tehlike bildirimleri: herkes görür, doğrulama ve kapatma yetkilide.
+    match /hazards/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Mesaj kanalları: afad-sakarya (yalnızca yetkili yazar),
+    // family-{uid} ve volunteer-{uid} (yalnızca sahibi).
+    match /channels/{channel}/messages/{id} {
+      allow read: if signedIn() && (
+        channel == 'afad-sakarya'
+        || channel == 'family-' + request.auth.uid
+        || channel == 'volunteer-' + request.auth.uid
+        || isAdmin());
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && (
+        (channel == 'afad-sakarya' && isAdmin())
+        || channel == 'family-' + request.auth.uid
+        || channel == 'volunteer-' + request.auth.uid);
+    }
+  }
+}

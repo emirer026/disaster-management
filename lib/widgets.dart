@@ -8,7 +8,7 @@ class Panel extends StatelessWidget {
     super.key,
     required this.child,
     this.color = AppColors.surface,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(AppSpace.lg),
   });
 
   final Widget child;
@@ -22,8 +22,11 @@ class Panel extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(20),
-        border: color == AppColors.surface ? Border.all(color: AppColors.hairline) : null,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(
+          color: color == AppColors.surface ? AppColors.hairline : Color.alphaBlend(const Color(0x14000000), color),
+        ),
+        boxShadow: color == AppColors.surface ? cardShadow : null,
       ),
       child: child,
     );
@@ -32,21 +35,36 @@ class Panel extends StatelessWidget {
 
 /// Bölüm başlığı.
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.text, {super.key});
+  const SectionTitle(this.text, {super.key, this.subtitle});
 
   final String text;
 
+  /// Başlığın altında küçük açıklama.
+  final String? subtitle;
+
   @override
   Widget build(BuildContext context) {
+    final subtitle = this.subtitle;
     return Padding(
-      padding: const EdgeInsets.only(top: 18, bottom: 8),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w800,
-          color: AppColors.text,
-        ),
+      padding: const EdgeInsets.only(top: AppSpace.xl, bottom: AppSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppColors.text,
+              height: 1.2,
+              letterSpacing: -0.2,
+            ),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 2),
+            Text(subtitle, style: const TextStyle(fontSize: 14, color: AppColors.muted)),
+          ],
+        ],
       ),
     );
   }
@@ -61,10 +79,10 @@ class NoteText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: AppSpace.md),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 13, color: AppColors.muted),
+        style: const TextStyle(fontSize: 14, color: AppColors.muted, height: 1.4),
       ),
     );
   }
@@ -86,16 +104,17 @@ class Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.xs - 1),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.sm - 2),
       ),
       child: Text(
         text,
         style: TextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.2,
           color: color,
         ),
       ),
@@ -118,10 +137,10 @@ class BulletLine extends StatelessWidget {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 7, right: 10),
-            child: Icon(Icons.circle, size: 7, color: AppColors.text),
+            child: Icon(Icons.circle, size: 6, color: AppColors.muted),
           ),
           Expanded(
-            child: Text(text, style: const TextStyle(fontSize: 16, height: 1.4)),
+            child: Text(text, style: const TextStyle(fontSize: 16, height: 1.45)),
           ),
         ],
       ),

@@ -1,0 +1,1624 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/material.dart';
+
+import 'hz_data.dart';
+import 'hz_style.dart';
+import 'hz_widgets.dart';
+
+// Beş ana sekme: Önce, Anında, Sonra, Mesajlar, Profil.
+
+// ============================================================================
+// ÖNCE
+// ============================================================================
+
+class OnceTab extends StatelessWidget {
+  const OnceTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = hzOf(context);
+    final ctx = s.contextInfo;
+    final progress = s.completedModules / 3;
+
+    return VStack(
+      gap: 24,
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        // Selam + afet türü
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          child: VStack(gap: 16, children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Pressable(
+                      onTap: () => s.handleTabChange('profil'),
+                      pressScale: null,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: C.white, width: 2),
+                              boxShadow: Sh.sm,
+                            ),
+                            child: InitialsAvatar(s.initials, size: 44),
+                          ),
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Afet gelmeden hazırlıklı ol', style: ts(Fs.xs, w: w5, c: C.stone500)),
+                              Text('Merhaba ${s.firstName}',
+                                  style: ts(17, w: w7, ls: tight(17), h: 1.375)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    SosButton(pulse: true, onTap: () => s.setSosOpen(true)),
+                    const SizedBox(width: 8),
+                    Pressable(
+                      onTap: () => s.handleTabChange('mesajlar'),
+                      pressScale: null,
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(color: C.white, shape: BoxShape.circle, boxShadow: Sh.round),
+                        child: Stack(
+                          children: [
+                            const Center(child: Icon(Lu.bell, size: 18, color: C.stone700)),
+                            if (s.unreadTotal > 0)
+                              Positioned(
+                                top: 6,
+                                right: 8,
+                                child: Container(
+                                  width: 12,
+                                  height: 12,
+                                  decoration: BoxDecoration(
+                                    color: C.rose500,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: C.white, width: 2),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                for (final d in disasterContexts) ...[
+                  if (d != disasterContexts.first) const SizedBox(width: 8),
+                  _DisasterPill(ctx: d, active: s.disasterType == d.id, onTap: () => s.setDisaster(d.id)),
+                ],
+              ],
+            ),
+          ]),
+        ),
+
+        // Fotoğraflı ana kart
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Container(
+            height: 240,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), boxShadow: Sh.hero),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: Stack(
+                children: [
+                  Positioned.fill(child: SmartImage(ctx.heroPhoto)),
+                  BottomShade(from: op(C.stone950, 85), via: op(C.stone900, 30), to: op(C.stone900, 10)),
+                  Positioned(
+                    top: 16,
+                    left: 16,
+                    right: 16,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(99),
+                          child: BackdropFilter(
+                            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                            child: Pill(
+                            color: op(C.white, 20),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                            child: Text(ctx.eyebrow,
+                                style: ts(Fs.x10, w: w7, c: C.white, ls: wider(Fs.x10))),
+                            ),
+                          ),
+                        ),
+                        Pill(
+                          color: op(C.white, 95),
+                          shadow: Sh.sm,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          child: Text('Hazırlık ${s.completedModules}/3', style: ts(Fs.xs, w: w7)),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned(
+                    left: 20,
+                    right: 20,
+                    bottom: 16,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(ctx.heroTitle,
+                            style: ts(21, w: w7, c: C.white, h: 1.25, ls: tight(21))),
+                        const SizedBox(height: 6),
+                        Text(ctx.heroSub, style: ts(Fs.xs, c: op(C.white, 80), h: 1.625)),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ThinBar(
+                                value: progress < 0.12 ? 0.12 : progress,
+                                track: op(C.white, 25),
+                                fill: C.amber400,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Pressable(
+                              onTap: () => s.setSubScreen(s.simulationDone ? 'bag' : 'simulation'),
+                              pressScale: 0.95,
+                              child: Pill(
+                                color: C.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                child: Text('Devam et', style: ts(Fs.xs, w: w7)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+
+        // Hazırlık adımları (yana kayan kartlar)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text('Hazırlık Adımların', style: ts(15, w: w7, ls: tight(15))),
+                  Text('Kaydır →', style: ts(Fs.xs, w: w5, c: C.stone400)),
+                ],
+              ),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _StepCard(
+                      photo: Photos.survivalGear,
+                      onTap: () => s.setSubScreen('bag'),
+                      chip: Pill(
+                        color: op(C.white, 95),
+                        shadow: Sh.sm,
+                        child: Text('${s.bagCheckedCount}/${s.bagItems.length} hazır',
+                            style: ts(Fs.x11, w: w7, c: C.amber700)),
+                      ),
+                      title: ctx.bagTitle,
+                      sub: 'Hanene ve evcil hayvanına göre özelleştirilmiş liste',
+                      bar: s.bagCheckedCount / s.bagItems.length,
+                    ),
+                    const SizedBox(width: 14),
+                    _StepCard(
+                      photo: Photos.cprRescue,
+                      onTap: () => s.setSubScreen('simulation'),
+                      chip: Pill(
+                        color: s.simulationDone ? C.emerald500 : op(C.white, 95),
+                        shadow: Sh.sm,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: s.simulationDone
+                              ? [
+                                  const Icon(Lu.check, size: 12, color: C.white),
+                                  const SizedBox(width: 4),
+                                  Text('Tamamlandı', style: ts(Fs.x11, w: w7, c: C.white)),
+                                ]
+                              : [
+                                  const PlayFilled(size: 12, color: C.stone800),
+                                  const SizedBox(width: 4),
+                                  Text('2 dk pratik', style: ts(Fs.x11, w: w7, c: C.stone800)),
+                                ],
+                        ),
+                      ),
+                      title: ctx.simTitle,
+                      sub: ctx.simSub,
+                    ),
+                    const SizedBox(width: 14),
+                    _StepCard(
+                      photo: Photos.familyCozy,
+                      onTap: () => s.handleTabChange('profil'),
+                      chip: Pill(
+                        color: op(C.emerald500, 95),
+                        shadow: Sh.sm,
+                        child: Text('✓ Güncel', style: ts(Fs.x11, w: w7, c: C.white)),
+                      ),
+                      title: 'Profilim ve ailem',
+                      sub: '${s.familyMembers.length} kayıt • İlaçlar, kan grubu ve evcil hayvan',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+
+        // Pratik rehberler
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Senin İçin Pratik Rehberler', style: ts(15, w: w7, ls: tight(15))),
+              const SizedBox(height: 12),
+              DividedCard(children: [
+                _GuideRow(
+                  photo: Photos.parkAerial,
+                  title: 'Toplanma alanını önceden tanı',
+                  sub: 'Millet Bahçesi • Evinden yürüyerek ~15 dk',
+                  onTap: () => s.setSubScreen('nearby'),
+                ),
+                _GuideRow(
+                  photo: Photos.firstAid,
+                  title: ctx.tipTitle,
+                  sub: ctx.tipSub,
+                  onTap: () => s.setSubScreen('firstAid'),
+                ),
+              ]),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DisasterPill extends StatelessWidget {
+  const _DisasterPill({required this.ctx, required this.active, required this.onTap});
+
+  final DisasterContext ctx;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = active ? C.white : C.stone600;
+    return Pressable(
+      onTap: onTap,
+      pressScale: null,
+      hoverColor: active ? null : op(C.stone100, 80),
+      borderRadius: BorderRadius.circular(99),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: active ? C.stone900 : C.white,
+          borderRadius: BorderRadius.circular(99),
+          boxShadow: active ? Sh.sm : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(ctx.icon, size: 14, color: fg),
+            const SizedBox(width: 6),
+            Text(ctx.label, style: ts(Fs.xs, w: w6, c: fg)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StepCard extends StatelessWidget {
+  const _StepCard({
+    required this.photo,
+    required this.onTap,
+    required this.chip,
+    required this.title,
+    required this.sub,
+    this.bar,
+  });
+
+  final String photo;
+  final VoidCallback onTap;
+  final Widget chip;
+  final String title;
+  final String sub;
+  final double? bar;
+
+  @override
+  Widget build(BuildContext context) {
+    return HoverGroup(
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          width: 240,
+          decoration: whiteCard(24, Sh.feature),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 128,
+                child: Stack(
+                  children: [
+                    const Positioned.fill(child: SizedBox()),
+                    Positioned.fill(child: SmartImage(photo, zoomOnHover: true)),
+                    Positioned(top: 12, left: 12, child: chip),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: ts(Fs.sm, w: w7)),
+                    const SizedBox(height: 4),
+                    Text(sub, style: ts(Fs.xs, c: C.stone500, h: 1.625)),
+                    if (bar != null) ...[
+                      const SizedBox(height: 12),
+                      ThinBar(value: bar!, track: C.stone100, fill: C.amber500),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GuideRow extends StatelessWidget {
+  const _GuideRow({required this.photo, required this.title, required this.sub, required this.onTap});
+
+  final String photo;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      pressScale: null,
+      hoverColor: op(C.stone50, 70),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            SmartImage(photo, width: 56, height: 56, radius: BorderRadius.circular(16)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: ts(Fs.sm, w: w7)),
+                  const SizedBox(height: 2),
+                  Text(sub, style: ts(Fs.xs, c: C.stone500)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 14),
+            const Icon(Lu.chevronRight, size: 16, color: C.stone400),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// SOS hapı (rose-50 zemin, kırmızı nokta).
+class SosButton extends StatelessWidget {
+  const SosButton({super.key, required this.onTap, this.pulse = false});
+
+  final VoidCallback onTap;
+  final bool pulse;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      pressScale: pulse ? 0.95 : null,
+      child: Pill(
+        color: C.rose50,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            pulse
+                ? const PulseDot(color: C.rose500)
+                : Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(color: C.rose500, shape: BoxShape.circle),
+                  ),
+            const SizedBox(width: 6),
+            Text('SOS', style: ts(Fs.xs, w: w7, c: C.rose600)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// ANINDA
+// ============================================================================
+
+class AnindaTab extends StatelessWidget {
+  const AnindaTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = hzOf(context);
+    final safe = s.isSafeReported;
+
+    return VStack(
+      gap: 20,
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Pill(
+                      color: C.rose50,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const PingDot(color: C.rose500),
+                          const SizedBox(width: 8),
+                          Text('Afet Anı Modu', style: ts(Fs.x11, w: w7, c: C.rose700)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text('Sakin ol, önce kendini güvene al',
+                        style: ts(Fs.xl, w: w7, ls: tight(Fs.xl))),
+                  ],
+                ),
+              ),
+              Pressable(
+                onTap: () => s.showToast('112 Acil Çağrı Merkezi aranıyor (Demo)...'),
+                pressScale: 0.95,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: C.rose600,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: Sh.md(op(C.rose600, 20)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Lu.phone, size: 14, color: C.white),
+                      const SizedBox(width: 6),
+                      Text('112', style: ts(Fs.xs, w: w7, c: C.white)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Binadan çıktım / güvendeyim
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Pressable(
+            onTap: s.handleToggleSafe,
+            pressScale: 0.99,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: safe ? C.emerald600 : C.white,
+                borderRadius: BorderRadius.circular(26),
+                border: safe ? null : Border.all(color: op(C.emerald500, 40), width: 2),
+                boxShadow: safe ? Sh.lg(op(C.emerald600, 20)) : Sh.sm,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: safe ? op(C.white, 20) : C.emerald50,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(Lu.checkCircle2, size: 24, color: safe ? C.white : C.emerald600),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(safe ? 'Binadan çıktım, güvendeyim' : 'Binadan çıktım bildir',
+                            style: ts(Fs.base, w: w7, c: safe ? C.white : C.stone900, h: 1.25)),
+                        const SizedBox(height: 4),
+                        Text(
+                          safe
+                              ? 'Bildirildi (${s.safeTime}) • Ailene ve AFAD\'a iletildi'
+                              : 'Tek dokunuşla ailene ve AFAD ekiplerine konum gönder',
+                          style: ts(Fs.xs, c: safe ? C.emerald100 : C.stone500),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Pill(
+                    color: safe ? op(C.white, 20) : C.emerald600,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    child: Text(safe ? 'Geri al' : 'Bildir', style: ts(Fs.xs, w: w7, c: C.white)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+
+        // En yakın toplanma alanı
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Pressable(
+            onTap: () => s.setSubScreen('nearby'),
+            pressScale: 0.99,
+            child: Container(
+              decoration: whiteCard(26, Sh.feature),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: 144,
+                    child: Stack(
+                      children: [
+                        const Positioned.fill(child: SmartImage(Photos.parkAerial)),
+                        BottomShade(from: op(C.stone950, 60), via: C.transparent),
+                        Center(
+                          child: Pill(
+                            color: op(C.white, 95),
+                            shadow: Sh.md(),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Lu.mapPin, size: 14, color: C.emerald700),
+                                const SizedBox(width: 6),
+                                Text('Millet Bahçesi', style: ts(Fs.xs, w: w7, c: C.emerald700)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('En Yakın Toplanma Alanı'.toUpperCase(),
+                                  style: ts(Fs.x11, w: w7, c: C.emerald600, ls: wider(Fs.x11))),
+                              const SizedBox(height: 2),
+                              Text('Toplanma alanı • 1,2 km (yürüyerek ~15 dk)', style: ts(Fs.sm, w: w7)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: const BoxDecoration(color: C.stone100, shape: BoxShape.circle),
+                          child: const Icon(Lu.navigation, size: 16, color: C.stone700),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+
+        // Acil yardım bildir
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Acil Yardım Bildir', style: ts(15, w: w7)),
+                  Text('Konum otomatik eklenir', style: ts(Fs.xs, c: C.stone400)),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TwoColGrid(children: [
+                for (final act in emergencyActions)
+                  Pressable(
+                    onTap: () => s.setTriage(act),
+                    pressScale: 0.97,
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 126),
+                      padding: const EdgeInsets.all(16),
+                      decoration: whiteCard(22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration:
+                                    BoxDecoration(color: act.bg, borderRadius: BorderRadius.circular(16)),
+                                child: Icon(act.icon, size: 20, color: act.fg),
+                              ),
+                              Pill(
+                                color: C.rose50,
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                child: Text('ACİL', style: ts(Fs.x10, w: w7, c: C.rose600)),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(act.title, style: ts(Fs.sm, w: w7)),
+                              const SizedBox(height: 2),
+                              Text(act.sub, style: ts(Fs.xs, c: C.stone500)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ]),
+            ],
+          ),
+        ),
+
+        // Düdük ve fener
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: TwoColGrid(children: [
+            Pressable(
+              onTap: s.toggleWhistle,
+              pressScale: null,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: s.whistleActive ? C.amber500 : C.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: s.whistleActive ? Sh.md(op(C.amber500, 25)) : Sh.card12,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: s.whistleActive ? op(C.white, 20) : C.amber50,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(s.whistleActive ? Lu.volumeX : Lu.volume2,
+                          size: 20, color: s.whistleActive ? C.white : C.amber600),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(s.whistleActive ? 'Düdüğü Durdur' : 'Acil Düdük',
+                              style: ts(Fs.sm, w: w7, c: s.whistleActive ? C.white : C.stone800)),
+                          Text('Yüksek sesli sinyal',
+                              style: ts(Fs.x11, c: s.whistleActive ? C.amber100 : C.stone500)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Pressable(
+              onTap: () => s.setFlashlight(true),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: whiteCard(16, Sh.card12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(color: C.stone100, borderRadius: BorderRadius.circular(12)),
+                      child: const Icon(Lu.flashlight, size: 20, color: C.stone700),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Ekran Feneri', style: ts(Fs.sm, w: w7, c: C.stone800)),
+                          Text('Tam parlak ışık', style: ts(Fs.x11, c: C.stone500)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ],
+    );
+  }
+}
+
+// ============================================================================
+// SONRA
+// ============================================================================
+
+class SonraTab extends StatelessWidget {
+  const SonraTab({super.key});
+
+  static const _tools = [
+    ('needs', 'İhtiyaç ve destek', 'Su, bebek bezi, battaniye, gıda iste', Lu.package, C.emerald50, C.emerald600),
+    ('nearby', 'Yakınımdakiler', 'Toplanma alanı, nöbetçi eczane, hastane', Lu.mapPin, C.sky50, C.sky600),
+    ('hazard', 'Tehlike haritası', 'Yol çöktü, gaz kaçağı, kopan tel bildir', Lu.alertTriangle, C.amber50, C.amber600),
+    ('equipment', 'Alan ekipmanları', 'Toplanma alanlarında çadır, su, şarj durumu', Lu.wrench, C.indigo50, C.indigo600),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final s = hzOf(context);
+
+    return VStack(
+      gap: 24,
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Toparlanma, yardım ve destek', style: ts(Fs.xs, w: w6, c: C.emerald600)),
+                    const SizedBox(height: 2),
+                    Text('Dayanışma Merkezi', style: ts(Fs.xl, w: w7, ls: tight(Fs.xl))),
+                  ],
+                ),
+              ),
+              SosButton(onTap: () => s.setSosOpen(true)),
+            ],
+          ),
+        ),
+
+        // İki fotoğraflı kart
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: TwoColGrid(gap: 14, children: [
+            _FeatureCard(
+              photo: Photos.avatarParamedic,
+              chip: '180 m yakında',
+              chipColor: C.emerald700,
+              title: 'En yakın müdahaleci',
+              sub: 'Eğitimli gönüllüyü çağır',
+              onTap: () => s.setSubScreen('nearestResponder'),
+            ),
+            _FeatureCard(
+              photo: Photos.firstAid,
+              chip: 'Çevrimdışı',
+              chipColor: C.rose600,
+              title: 'İlk yardım asistanı',
+              sub: 'Kanama, kırık, yanık',
+              onTap: () => s.setSubScreen('firstAid'),
+            ),
+          ]),
+        ),
+
+        // Gönüllü müdahaleci ol
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Pressable(
+            onTap: () => s.setSubScreen('volunteer'),
+            pressScale: 0.99,
+            child: Container(
+              height: 144,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                boxShadow: [cssShadow(6, 24, -8, const Color(0x4010B981))],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(26),
+                child: Stack(
+                  children: [
+                    const Positioned.fill(child: SmartImage(Photos.reliefTeam)),
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [op(C.emerald950, 90), op(C.emerald900, 65), C.transparent],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: LayoutBuilder(
+                        builder: (context, box) => Align(
+                          alignment: Alignment.centerLeft,
+                          child: SizedBox(
+                            width: box.maxWidth * 0.78,
+                            child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Icon(Lu.award, size: 14, color: C.emerald200),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        (s.isVolunteerRegistered ? 'Aktif Gönüllüsün' : 'Eğitimin Varsa Katıl')
+                                            .toUpperCase(),
+                                        style: ts(Fs.x10, w: w7, c: C.emerald200, ls: wider(Fs.x10)),
+                                      ),
+                                    ],
+                                  ),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text('Gönüllü müdahaleci ol',
+                                          style: ts(Fs.base, w: w7, c: C.white, h: 1.375)),
+                                      const SizedBox(height: 2),
+                                      Text('Yakınındakilere ilk dakikalarda destek ver',
+                                          style: ts(Fs.xs, c: op(C.emerald100, 90))),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 16,
+                      bottom: 16,
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(color: C.white, shape: BoxShape.circle, boxShadow: Sh.sm),
+                        child: const Icon(Lu.chevronRight, size: 16, color: C.emerald700),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        // Çevren ve lojistik destek
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SectionLabel('Çevren ve Lojistik Destek'),
+              DividedCard(radius: 26, children: [
+                for (final t in _tools)
+                  Pressable(
+                    onTap: () => s.setSubScreen(t.$1),
+                    pressScale: null,
+                    hoverColor: op(C.stone50, 70),
+                    pressedColor: C.stone50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(color: t.$5, borderRadius: BorderRadius.circular(16)),
+                            child: Icon(t.$4, size: 20, color: t.$6),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(t.$2, style: ts(Fs.sm, w: w7)),
+                                const SizedBox(height: 2),
+                                Text(t.$3,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: ts(Fs.xs, c: C.stone500)),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          const Icon(Lu.chevronRight, size: 16, color: C.stone300),
+                        ],
+                      ),
+                    ),
+                  ),
+              ]),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FeatureCard extends StatelessWidget {
+  const _FeatureCard({
+    required this.photo,
+    required this.chip,
+    required this.chipColor,
+    required this.title,
+    required this.sub,
+    required this.onTap,
+  });
+
+  final String photo;
+  final String chip;
+  final Color chipColor;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return HoverGroup(
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          decoration: whiteCard(24, Sh.feature),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: 112,
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: SmartImage(photo, zoomOnHover: true)),
+                    Positioned(
+                      top: 10,
+                      left: 10,
+                      child: Pill(
+                        color: op(C.white, 95),
+                        shadow: Sh.sm,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                        child: Text(chip, style: ts(Fs.x10, w: w7, c: chipColor)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: ts(Fs.sm, w: w7, h: 1.375)),
+                    const SizedBox(height: 4),
+                    Text(sub, style: ts(Fs.x11, c: C.stone500)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// MESAJLAR
+// ============================================================================
+
+class MesajlarTab extends StatelessWidget {
+  const MesajlarTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = hzOf(context);
+    return VStack(
+      gap: 20,
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Bluetooth Mesh & SMS Destekli', style: ts(Fs.xs, w: w5, c: C.stone500)),
+                    const SizedBox(height: 2),
+                    Text('Mesajlar', style: ts(Fs.xl, w: w7, ls: tight(Fs.xl))),
+                  ],
+                ),
+              ),
+              Pill(
+                color: C.emerald50,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(color: C.emerald500, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 6),
+                    Text('Çevrimiçi', style: ts(Fs.xs, w: w6, c: C.emerald700)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Aile durumu
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: whiteCard(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Aile Durumu'.toUpperCase(),
+                        style: ts(Fs.xs, w: w7, c: C.stone400, ls: wider(Fs.xs))),
+                    Text(s.isSafeReported ? 'Güvendesin' : 'Durumunu bildirmedin',
+                        style: ts(Fs.xs, w: w6, c: s.isSafeReported ? C.emerald600 : C.stone400)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final p in [
+                        ('Sen', s.initials, s.isSafeReported),
+                        for (final m in s.familyMembers)
+                          (m.name.split(' ').first, m.name.isEmpty ? '?' : m.name[0].toUpperCase(), false),
+                      ]) ...[
+                        if (p.$1 != 'Sen') const SizedBox(width: 16),
+                        Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: p.$3 ? C.emerald500 : C.stone300, width: 2),
+                              ),
+                              child: InitialsAvatar(p.$2, size: 48),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(p.$1, style: ts(Fs.xs, w: w5, c: C.stone700)),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+
+        // Sohbetler
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: DividedCard(radius: 26, children: [
+            for (final c in s.conversations)
+              Pressable(
+                onTap: () => s.openChat(c.id),
+                pressScale: null,
+                hoverColor: op(C.stone50, 70),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      c.avatar != null
+                          ? SmartImage(c.avatar, width: 48, height: 48, radius: BorderRadius.circular(16))
+                          : Container(
+                              width: 48,
+                              height: 48,
+                              decoration:
+                                  BoxDecoration(color: C.rose50, borderRadius: BorderRadius.circular(16)),
+                              child: const Icon(Lu.shield, size: 24, color: C.rose600),
+                            ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(c.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: ts(Fs.sm, w: w7)),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(c.time, style: ts(Fs.x11, c: C.stone400)),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(c.messages.isEmpty ? 'Henüz mesaj yok' : c.messages.last.text,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: ts(Fs.xs, c: C.stone500)),
+                          ],
+                        ),
+                      ),
+                      if (c.unread > 0) ...[
+                        const SizedBox(width: 14),
+                        Container(
+                          width: 20,
+                          height: 20,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(color: C.rose500, shape: BoxShape.circle),
+                          child: Text('${c.unread}', style: ts(Fs.x11, w: w7, c: C.white, h: 1)),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      ],
+    );
+  }
+}
+
+/// Açık sohbet: üstte başlık, ortada mesajlar, altta hızlı yanıtlar ve yazı kutusu.
+class ChatView extends StatelessWidget {
+  const ChatView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = hzOf(context);
+    final chat = s.conversations.firstWhere((c) => c.id == s.openChatId);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: op(C.white, 90),
+            border: const Border(bottom: BorderSide(color: C.stone100)),
+          ),
+          child: Row(
+            children: [
+              Pressable(
+                onTap: s.closeChat,
+                pressScale: null,
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: const BoxDecoration(color: C.stone100, shape: BoxShape.circle),
+                  child: const Icon(Lu.arrowLeft, size: 16, color: C.stone700),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(chat.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(Fs.sm, w: w7)),
+                    Text(chat.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ts(Fs.x11, w: w5, c: C.emerald600)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              if (chat.messages.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 24),
+                  child: Text('Henüz mesaj yok.', textAlign: TextAlign.center, style: ts(Fs.xs, c: C.stone400)),
+                ),
+              for (final m in chat.messages) ...[
+                if (m != chat.messages.first) const SizedBox(height: 12),
+                _Bubble(m),
+              ],
+            ],
+          ),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Row(
+            children: [
+              for (final q in quickReplies) ...[
+                if (q != quickReplies.first) const SizedBox(width: 8),
+                Pressable(
+                  onTap: () => s.sendMessage(q),
+                  pressScale: null,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: C.white,
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(color: op(C.stone200, 70)),
+                      boxShadow: Sh.sm,
+                    ),
+                    child: Text(q, style: ts(Fs.xs, w: w5, c: C.stone700)),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: const BoxDecoration(
+            color: C.white,
+            border: Border(top: BorderSide(color: C.stone100)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(color: C.stone100, borderRadius: BorderRadius.circular(99)),
+                  child: HzField(
+                    controller: s.chatDraft,
+                    hint: 'Mesaj yaz...',
+                    onSubmitted: (_) => s.sendMessage(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Pressable(
+                onTap: s.sendMessage,
+                pressScale: 0.95,
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(color: C.stone900, shape: BoxShape.circle),
+                  child: const Icon(Lu.send, size: 16, color: C.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble(this.m);
+
+  final ChatMessage m;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) => Column(
+        crossAxisAlignment: m.mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          if (!m.mine)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+              child: Text(m.sender, style: ts(Fs.x11, w: w6, c: C.stone400)),
+            ),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box.maxWidth * 0.82),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: m.mine ? C.stone900 : C.white,
+                boxShadow: m.mine ? null : Sh.chip,
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(16),
+                  topRight: const Radius.circular(16),
+                  bottomLeft: Radius.circular(m.mine ? 16 : 6),
+                  bottomRight: Radius.circular(m.mine ? 6 : 16),
+                ),
+              ),
+              child: Text(m.text, style: ts(Fs.sm, c: m.mine ? C.white : C.stone800, h: 1.625)),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+            child: Text(m.time, style: ts(Fs.x10, c: C.stone400)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// PROFİL
+// ============================================================================
+
+class ProfilTab extends StatelessWidget {
+  const ProfilTab({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = hzOf(context);
+    return VStack(
+      gap: 24,
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+          child: Row(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: C.white, width: 2),
+                  boxShadow: Sh.sm,
+                ),
+                child: InitialsAvatar(s.initials, size: 64, radius: 22),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s.userName, style: ts(Fs.xl, w: w7, ls: tight(Fs.xl))),
+                    const SizedBox(height: 2),
+                    Text('${s.city} • Hazırlık ${s.completedModules}/3',
+                        style: ts(Fs.xs, c: C.stone500)),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Pill(
+                          color: C.rose50,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                          child: Text('Kan: ${s.bloodLabel}', style: ts(Fs.x11, w: w7, c: C.rose700)),
+                        ),
+                        if (s.isVolunteerRegistered) ...[
+                          const SizedBox(width: 8),
+                          Pill(
+                            color: C.emerald50,
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                            child: Text('✓ Gönüllü', style: ts(Fs.x11, w: w7, c: C.emerald700)),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Acil tıbbi kimlik
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: whiteCard(26),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Lu.fileText, size: 16, color: C.rose500),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text('Acil Tıbbi Kimlik', style: ts(Fs.sm, w: w7))),
+                    Text('Kilit Ekranında Hazır', style: ts(Fs.x11, w: w6, c: C.emerald600)),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                TwoColGrid(children: [
+                  _InfoTile('Alerjiler', s.allergies.isEmpty ? 'Belirtilmedi' : s.allergies),
+                  _InfoTile('Düzenli İlaç', s.medication.isEmpty ? 'Kayıtlı ilaç yok' : s.medication),
+                ]),
+              ],
+            ),
+          ),
+        ),
+
+        // Ailem ve evcil hayvanlarım
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: VStack(gap: 12, children: [
+            SectionLabel('Ailem ve Evcil Hayvanlarım (${s.familyMembers.length})', bottom: 0),
+            DividedCard(radius: 26, children: [
+              for (final m in s.familyMembers)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(m.name, style: ts(Fs.sm, w: w7)),
+                            const SizedBox(height: 2),
+                            Text('${m.relation} • ${m.note}', style: ts(Fs.xs, c: C.stone500)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Pill(
+                        color: C.stone100,
+                        child: Text(m.blood, style: ts(Fs.x11, w: w7, c: C.stone700)),
+                      ),
+                    ],
+                  ),
+                ),
+            ]),
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: whiteCard(16, Sh.card12Light),
+                    child: HzField(
+                      controller: s.newMemberName,
+                      hint: 'Aile üyesi veya evcil hayvan ekle...',
+                      onSubmitted: (_) => s.addFamilyMember(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Pressable(
+                  onTap: s.addFamilyMember,
+                  pressScale: 0.95,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(color: C.stone900, borderRadius: BorderRadius.circular(16)),
+                    child: Text('Ekle', style: ts(Fs.xs, w: w7, c: C.white, h: 20 / 12)),
+                  ),
+                ),
+              ],
+            ),
+          ]),
+        ),
+
+        // Çevrimdışı harita paketi
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: whiteCard(26),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: C.emerald50, borderRadius: BorderRadius.circular(16)),
+                  child: const Icon(Lu.compass, size: 20, color: C.emerald600),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Çevrimdışı Harita Paketi', style: ts(Fs.sm, w: w7)),
+                      Text('Sakarya ili indirildi • 42 MB', style: ts(Fs.xs, c: C.stone500)),
+                    ],
+                  ),
+                ),
+                const Icon(Lu.checkCircle2, size: 20, color: C.emerald500),
+              ],
+            ),
+          ),
+        ),
+
+        // Hesaptan çık
+        Center(
+          child: Pressable(
+            onTap: () async {
+              await s.signOut();
+              if (context.mounted) Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);
+            },
+            pressScale: 0.95,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Lu.logOut, size: 14, color: C.stone500),
+                  const SizedBox(width: 6),
+                  Text('Hesaptan çık', style: ts(Fs.xs, w: w6, c: C.stone500)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _InfoTile extends StatelessWidget {
+  const _InfoTile(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: C.stone50, borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: ts(Fs.x11, c: C.stone400)),
+          const SizedBox(height: 2),
+          Text(value, style: ts(Fs.xs, w: w6, c: C.stone800)),
+        ],
+      ),
+    );
+  }
+}

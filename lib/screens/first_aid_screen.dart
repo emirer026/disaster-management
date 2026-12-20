@@ -309,11 +309,11 @@ class _FirstAidScreenState extends State<FirstAidScreen> {
               filled: true,
               fillColor: AppColors.surface,
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 borderSide: const BorderSide(color: AppColors.border),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.md),
                 borderSide: const BorderSide(color: AppColors.border),
               ),
             ),
@@ -345,7 +345,7 @@ class _FirstAidScreenState extends State<FirstAidScreen> {
             topics: firstAidTopics.where((t) => !t.critical).toList(),
             onTap: _open,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           const Row(
             children: [
               Icon(Icons.wifi_off, size: 18, color: AppColors.muted),
@@ -425,31 +425,31 @@ class _TopicTile extends StatelessWidget {
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         side: const BorderSide(color: AppColors.hairline),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: onTap,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 128),
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(AppRadius.md)),
                   child: Icon(topic.icon, color: color),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 Text(topic.title,
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, height: 1.15)),
-                const SizedBox(height: 3),
+                const SizedBox(height: 4),
                 Text(topic.summary,
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.muted, height: 1.3)),
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted, height: 1.3)),
               ],
             ),
           ),
@@ -471,18 +471,18 @@ class _TopicRow extends StatelessWidget {
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(color: color, width: 1.5),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Row(
             children: [
               Icon(topic.icon, color: color, size: 28),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -528,20 +528,20 @@ class _FirstAidTopicScreenState extends State<FirstAidTopicScreen> {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
           Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(AppRadius.md)),
             child: Row(
               children: [
                 Icon(topic.icon, color: Colors.white, size: 40),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(topic.title,
                           style: const TextStyle(
-                              color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
-                      Text(topic.summary, style: const TextStyle(color: Colors.white, fontSize: 15)),
+                              color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+                      Text(topic.summary, style: const TextStyle(color: Colors.white, fontSize: 16)),
                     ],
                   ),
                 ),
@@ -549,11 +549,11 @@ class _FirstAidTopicScreenState extends State<FirstAidTopicScreen> {
             ),
           ),
           if (topic.metronome) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             const _CprMetronome(),
           ],
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
+            padding: const EdgeInsets.fromLTRB(4, 24, 4, 12),
             child: Row(
               children: [
                 const Expanded(
@@ -576,7 +576,7 @@ class _FirstAidTopicScreenState extends State<FirstAidTopicScreen> {
                 }),
               ),
             ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           _ListPanel(
             title: 'Yapma',
             icon: Icons.cancel,
@@ -584,7 +584,7 @@ class _FirstAidTopicScreenState extends State<FirstAidTopicScreen> {
             background: AppColors.emergencySoft,
             items: topic.donts,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           _ListPanel(
             title: 'Hemen 112\'yi ara',
             icon: Icons.phone_in_talk,
@@ -592,7 +592,7 @@ class _FirstAidTopicScreenState extends State<FirstAidTopicScreen> {
             background: AppColors.warningSoft,
             items: topic.callIf,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
           Row(
             children: [
               Expanded(
@@ -602,7 +602,7 @@ class _FirstAidTopicScreenState extends State<FirstAidTopicScreen> {
                   label: const Text('112'),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 flex: 2,
                 child: FilledButton.icon(
@@ -637,14 +637,14 @@ class _StepCard extends StatelessWidget {
       child: Material(
         color: done ? AppColors.safeSoft : AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           side: BorderSide(color: done ? AppColors.safe : AppColors.hairline),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -656,11 +656,11 @@ class _StepCard extends StatelessWidget {
                       : Text('$number',
                           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(text, style: const TextStyle(fontSize: 16.5, height: 1.4)),
+                    child: Text(text, style: const TextStyle(fontSize: 16, height: 1.4)),
                   ),
                 ),
               ],
@@ -701,7 +701,7 @@ class _ListPanel extends StatelessWidget {
               Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color)),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           for (final item in items) BulletLine(item),
         ],
       ),
@@ -762,7 +762,7 @@ class _CprMetronomeState extends State<_CprMetronome> {
           const Text('Bası ritmi', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const Text('Her yanıp sönmede bir kez bastır (dakikada ~110).',
               textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           AnimatedScale(
             scale: _running && _beat ? 1.12 : 1.0,
             duration: const Duration(milliseconds: 120),
@@ -777,14 +777,14 @@ class _CprMetronomeState extends State<_CprMetronome> {
               child: Text(
                 _running ? '$_count' : 'Bas',
                 style: TextStyle(
-                  fontSize: 38,
-                  fontWeight: FontWeight.w900,
+                  fontSize: 32,
+                  fontWeight: FontWeight.w800,
                   color: _running ? Colors.white : AppColors.text,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             _running
                 ? (_count >= 28
@@ -796,7 +796,7 @@ class _CprMetronomeState extends State<_CprMetronome> {
           const SizedBox(height: 12),
           FilledButton.icon(
             style: FilledButton.styleFrom(
-              backgroundColor: _running ? AppColors.surfaceHigh : AppColors.emergency,
+              backgroundColor: _running ? AppColors.text : AppColors.emergency,
               minimumSize: const Size.fromHeight(52),
             ),
             onPressed: _toggle,

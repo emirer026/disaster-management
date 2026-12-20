@@ -287,15 +287,15 @@ class _ResponderCallScreenState extends State<ResponderCallScreen>
       Text(
         'En yakın gönüllüler aranıyor',
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 8),
       Text(
         '${matching.isEmpty ? _responders.length : matching.length} gönüllüye haber gitti · $_elapsed sn',
         textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.muted, fontSize: 15),
+        style: const TextStyle(color: AppColors.muted, fontSize: 16),
       ),
-      const SizedBox(height: 18),
+      const SizedBox(height: 20),
       Panel(
         child: Row(
           children: [
@@ -327,13 +327,13 @@ class _ResponderCallScreenState extends State<ResponderCallScreen>
     return [
       Panel(
         color: AppColors.safeSoft,
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('Yardım geliyor',
                 style: TextStyle(color: AppColors.safe, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Row(
               children: [
                 CircleAvatar(
@@ -341,14 +341,14 @@ class _ResponderCallScreenState extends State<ResponderCallScreen>
                   backgroundColor: AppColors.safe,
                   child: Text(r.initials,
                       style: const TextStyle(
-                          color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                          color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(r.name, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+                      Text(r.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                       Text(r.role, style: const TextStyle(color: AppColors.muted)),
                     ],
                   ),
@@ -365,12 +365,12 @@ class _ResponderCallScreenState extends State<ResponderCallScreen>
                 for (final skill in r.skills) Tag(skill, background: AppColors.surfaceHigh),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(_durationText(_remaining),
-                    style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, height: 1)),
+                    style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, height: 1)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text('içinde yanında · ${_distanceText(metersLeft)} kaldı',
@@ -378,9 +378,9 @@ class _ResponderCallScreenState extends State<ResponderCallScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             ClipRRect(
-              borderRadius: BorderRadius.circular(5),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 10,
@@ -401,7 +401,7 @@ class _ResponderCallScreenState extends State<ResponderCallScreen>
               label: const Text('Ara'),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: AppColors.safe),
@@ -414,7 +414,7 @@ class _ResponderCallScreenState extends State<ResponderCallScreen>
       ),
       const SectionTitle('Beklerken'),
       _TipPanel(need: need),
-      const SizedBox(height: 10),
+      const SizedBox(height: 12),
       OutlinedButton.icon(
         onPressed: () => Navigator.of(context)
             .push(MaterialPageRoute(builder: (_) => const FirstAidScreen())),
@@ -444,8 +444,8 @@ class _ResponderCallScreenState extends State<ResponderCallScreen>
       const SizedBox(height: 12),
       Text('${r.name} yanında',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 6),
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
       const Text(
         'Gönüllüye olanları anlat. Ekipler gelince bilgiyi onlara devreder.',
         textAlign: TextAlign.center,
@@ -453,7 +453,7 @@ class _ResponderCallScreenState extends State<ResponderCallScreen>
       ),
       const SizedBox(height: 24),
       FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Kapat')),
-      const SizedBox(height: 10),
+      const SizedBox(height: 12),
       OutlinedButton(onPressed: _reset, child: const Text('Yeni çağrı')),
     ];
   }
@@ -484,21 +484,21 @@ class _NeedTile extends StatelessWidget {
       child: Material(
         color: selected ? AppColors.emergencySoft : AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           side: BorderSide(
             color: selected ? AppColors.emergency : AppColors.hairline,
             width: selected ? 2 : 1,
           ),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Row(
               children: [
                 Icon(need.icon, color: selected ? AppColors.emergency : AppColors.text, size: 28),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -509,7 +509,7 @@ class _NeedTile extends StatelessWidget {
                         nearby == 0
                             ? 'Yakında ${need.skill} becerili gönüllü yok, en yakın kişi gelir'
                             : 'Yakında $nearby ${need.skill} becerili gönüllü',
-                        style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                        style: const TextStyle(fontSize: 14, color: AppColors.muted),
                       ),
                     ],
                   ),
@@ -538,7 +538,7 @@ class _ResponderTile extends StatelessWidget {
     final r = responder;
     return Panel(
       color: highlight ? AppColors.safeSoft : AppColors.surface,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       child: Row(
         children: [
           CircleAvatar(
@@ -560,7 +560,7 @@ class _ResponderTile extends StatelessWidget {
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                     ),
                     if (r.verified) ...[
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 8),
                       const Icon(Icons.verified, color: AppColors.safe, size: 18),
                     ],
                   ],
@@ -604,7 +604,7 @@ class _TipPanel extends StatelessWidget {
                 const Text('Gönüllü gelene kadar',
                     style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.warning)),
                 const SizedBox(height: 4),
-                Text(need.tip, style: const TextStyle(fontSize: 15, height: 1.4)),
+                Text(need.tip, style: const TextStyle(fontSize: 16, height: 1.4)),
               ],
             ),
           ),

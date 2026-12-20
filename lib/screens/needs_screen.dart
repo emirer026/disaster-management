@@ -114,7 +114,7 @@ class _NeedsScreenState extends State<NeedsScreen> {
           if (active.isNotEmpty) ...[
             const SectionTitle('Taleplerim'),
             for (final n in active)
-              Padding(padding: const EdgeInsets.only(bottom: 10), child: _NeedCard(request: n)),
+              Padding(padding: const EdgeInsets.only(bottom: 12), child: _NeedCard(request: n)),
           ],
           const SectionTitle('Neye ihtiyacın var?'),
           LayoutBuilder(
@@ -142,10 +142,10 @@ class _NeedsScreenState extends State<NeedsScreen> {
                   Row(
                     children: [
                       Icon(item.icon, color: AppColors.info, size: 28),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(item.name,
-                            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                       ),
                       IconButton.outlined(
                         tooltip: 'Azalt',
@@ -169,9 +169,9 @@ class _NeedsScreenState extends State<NeedsScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text('Hanende ${state.household.people} kişi var; miktar buna göre önerildi.',
-                          style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                          style: const TextStyle(fontSize: 14, color: AppColors.muted)),
                     ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   const Text('Ne kadar acil?', style: TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 8),
                   Wrap(
@@ -190,7 +190,7 @@ class _NeedsScreenState extends State<NeedsScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   const Text('Nereye getirilsin?', style: TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 8),
                   Wrap(
@@ -207,11 +207,11 @@ class _NeedsScreenState extends State<NeedsScreen> {
                   ),
                   if (state.address.isEmpty)
                     const Padding(
-                      padding: EdgeInsets.only(top: 6),
+                      padding: EdgeInsets.only(top: 8),
                       child: Text('Profiline ev adresini eklersen buraya gelir.',
-                          style: TextStyle(fontSize: 13, color: AppColors.muted)),
+                          style: TextStyle(fontSize: 14, color: AppColors.muted)),
                     ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   TextField(
                     controller: _note,
                     maxLines: 2,
@@ -220,7 +220,7 @@ class _NeedsScreenState extends State<NeedsScreen> {
                       border: OutlineInputBorder(),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
                       backgroundColor: _urgent ? AppColors.emergency : AppColors.primary,
@@ -264,11 +264,11 @@ class _ItemTile extends StatelessWidget {
       child: Material(
         color: selected ? AppColors.info : AppColors.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           side: BorderSide(color: selected ? AppColors.info : AppColors.hairline),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           onTap: onTap,
           child: SizedBox(
             height: 88,
@@ -276,13 +276,13 @@ class _ItemTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(item.icon, color: selected ? Colors.white : AppColors.info, size: 28),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
                   item.name,
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w800,
                     color: selected ? Colors.white : AppColors.text,
                   ),
@@ -313,13 +313,13 @@ class _NeedCard extends StatelessWidget {
           Row(
             children: [
               Icon(item.icon, color: n.urgent ? AppColors.emergency : AppColors.info, size: 28),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('${n.quantity} ${item.unit} ${n.item.toLowerCase()}',
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                     Text('${n.deliverTo} · ${timeAgo(n.createdAt)}',
                         style: const TextStyle(color: AppColors.muted)),
                   ],
@@ -330,7 +330,7 @@ class _NeedCard extends StatelessWidget {
             ],
           ),
           if (n.note.isNotEmpty) ...[
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(n.note, style: const TextStyle(fontWeight: FontWeight.w600)),
           ],
           const SizedBox(height: 12),
@@ -350,7 +350,7 @@ class _NeedCard extends StatelessWidget {
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.safe,
-                  minimumSize: const Size(0, 44),
+                  minimumSize: const Size(0, 48),
                 ),
                 onPressed: () => appState.resolveNeed(n),
                 icon: const Icon(Icons.check),
@@ -358,7 +358,7 @@ class _NeedCard extends StatelessWidget {
               ),
               if (n.status.index < NeedStatus.delivered.index)
                 OutlinedButton(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
                   onPressed: () => appState.advanceNeed(n),
                   child: const Text('Durumu ilerlet (demo)'),
                 ),
@@ -411,7 +411,7 @@ class _TimelineRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(bottom: 12, top: 1),
@@ -421,7 +421,7 @@ class _TimelineRow extends StatelessWidget {
                     child: Text(
                       status.label,
                       style: TextStyle(
-                        fontWeight: current ? FontWeight.w900 : FontWeight.w600,
+                        fontWeight: current ? FontWeight.w800 : FontWeight.w600,
                         color: reached ? AppColors.text : AppColors.muted,
                       ),
                     ),
@@ -453,7 +453,7 @@ class _DoneRow extends StatelessWidget {
       child: Row(
         children: [
           Icon(item.icon, color: AppColors.safe),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: Text('${n.quantity} ${item.unit} ${n.item.toLowerCase()}',
                 style: const TextStyle(fontWeight: FontWeight.w700)),

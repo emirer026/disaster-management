@@ -59,7 +59,7 @@ class _QuakeBagScreenState extends State<QuakeBagScreen> {
             child: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Wrap(
@@ -97,7 +97,7 @@ class _QuakeBagScreenState extends State<QuakeBagScreen> {
                     alignment: Alignment.centerLeft,
                     child: Text(
                       'Profilindeki ailenden alınır: sen ve aynı evde yaşayanlar.',
-                      style: TextStyle(fontSize: 13, color: AppColors.muted),
+                      style: TextStyle(fontSize: 14, color: AppColors.muted),
                     ),
                   ),
                 ),
@@ -106,11 +106,11 @@ class _QuakeBagScreenState extends State<QuakeBagScreen> {
                   onTap: () => Navigator.of(context)
                       .push(MaterialPageRoute(builder: (_) => const ProfileScreen())),
                   child: const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 14, 12, 14),
+                    padding: EdgeInsets.fromLTRB(16, 16, 12, 16),
                     child: Row(
                       children: [
                         Icon(Icons.group_add, color: AppColors.info),
-                        SizedBox(width: 14),
+                        SizedBox(width: 16),
                         Expanded(
                           child: Text('Aileni düzenle',
                               style: TextStyle(
@@ -126,12 +126,12 @@ class _QuakeBagScreenState extends State<QuakeBagScreen> {
           ),
 
           // Liste
-          const SizedBox(height: 22),
+          const SizedBox(height: 24),
           Row(
             children: [
               const Expanded(
                 child: Text('Çanta listen',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               ),
               SegmentedButton<bool>(
                 segments: const [
@@ -189,7 +189,7 @@ class _ProgressPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Panel(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -198,8 +198,8 @@ class _ProgressPanel extends StatelessWidget {
             children: [
               Text('%${progress.percent}',
                   style: const TextStyle(
-                      fontSize: 40, fontWeight: FontWeight.w900, height: 1, letterSpacing: -1)),
-              const SizedBox(width: 10),
+                      fontSize: 32, fontWeight: FontWeight.w800, height: 1, letterSpacing: -1)),
+              const SizedBox(width: 12),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 4),
@@ -215,7 +215,7 @@ class _ProgressPanel extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           ClipRRect(
-            borderRadius: BorderRadius.circular(5),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             child: LinearProgressIndicator(
               value: progress.ratio,
               minHeight: 10,
@@ -251,7 +251,7 @@ class _WarningLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: 12),
       child: Row(
         children: [
           Icon(icon, color: color, size: 20),
@@ -278,13 +278,13 @@ class _CountChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.track,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 18, color: AppColors.text),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Text('$count $label', style: const TextStyle(fontWeight: FontWeight.w700)),
         ],
       ),
@@ -354,8 +354,8 @@ class _CategorySection extends StatelessWidget {
         ),
         if (note != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
-            child: Text(note, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(note, style: const TextStyle(fontSize: 14, color: AppColors.muted)),
           ),
       ],
     );
@@ -398,7 +398,7 @@ class _BagRow extends StatelessWidget {
       child: InkWell(
         onTap: onToggle,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
           child: Row(
             children: [
               Icon(
@@ -406,7 +406,7 @@ class _BagRow extends StatelessWidget {
                 color: packed ? AppColors.safe : AppColors.border,
                 size: 28,
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,27 +421,27 @@ class _BagRow extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(item.detail,
-                        style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                        style: const TextStyle(fontSize: 14, color: AppColors.muted)),
                     if (item.perishable)
                       Padding(
-                        padding: const EdgeInsets.only(top: 6),
+                        padding: const EdgeInsets.only(top: 8),
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
                           onTap: onPickExpiry,
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               border: Border.all(color: expiryColor),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.event, size: 15, color: expiryColor),
-                                const SizedBox(width: 5),
+                                const SizedBox(width: 4),
                                 Text(expiryLabel,
                                     style: TextStyle(
-                                        fontSize: 12.5,
+                                        fontSize: 12,
                                         fontWeight: FontWeight.w700,
                                         color: expiryColor)),
                               ],

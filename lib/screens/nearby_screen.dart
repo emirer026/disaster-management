@@ -74,7 +74,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
           const LocationStatusBar(),
           if (state.placesFromCache && !state.placesLoading)
             const Padding(
-              padding: EdgeInsets.only(top: 6),
+              padding: EdgeInsets.only(top: 8),
               child: Row(
                 children: [
                   Icon(Icons.wifi_off, size: 18, color: AppColors.warning),
@@ -82,19 +82,19 @@ class _NearbyScreenState extends State<NearbyScreen> {
                   Expanded(
                     child: Text('İnternet yok: son kaydedilen liste gösteriliyor',
                         style: TextStyle(
-                            fontSize: 13, color: AppColors.warning, fontWeight: FontWeight.w700)),
+                            fontSize: 14, color: AppColors.warning, fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),
             ),
           if (state.meetingPoint != null) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Panel(
               color: AppColors.safeSoft,
               child: Row(
                 children: [
                   const Icon(Icons.family_restroom, color: AppColors.safe),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text('Aile buluşma noktan: ${state.meetingPoint}',
                         style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -158,7 +158,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
               child: Row(
                 children: [
                   const Icon(Icons.wifi_off, color: AppColors.emergency),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(child: Text(state.placesError!)),
                   TextButton(onPressed: state.loadPlaces, child: const Text('Tekrar dene')),
                 ],
@@ -213,7 +213,7 @@ class LocationStatusBar extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(text,
-              style: TextStyle(fontSize: 13, color: color, fontWeight: FontWeight.w700)),
+              style: TextStyle(fontSize: 14, color: color, fontWeight: FontWeight.w700)),
         ),
         if (!state.locationReal && !state.locating)
           TextButton(onPressed: state.refreshLocation, child: const Text('Konumu dene')),
@@ -238,10 +238,10 @@ class OfficialGatheringPanel extends StatelessWidget {
           const SizedBox(height: 4),
           const Text(
               'Resmi toplanma alanların AFAD\'ın e-Devlet sorgusunda. Oradan öğrenip aile buluşma noktası yapabilirsin.',
-              style: TextStyle(fontSize: 13.5, height: 1.35)),
-          const SizedBox(height: 10),
+              style: TextStyle(fontSize: 14, height: 1.35)),
+          const SizedBox(height: 12),
           OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46)),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
             onPressed: () => launchUrl(Uri.parse(afadGatheringUrl),
                 mode: LaunchMode.externalApplication),
             icon: const Icon(Icons.open_in_new),
@@ -282,7 +282,7 @@ class _PlaceDetail extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(place.name,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                     Text(
                       place.address.isEmpty ? place.kind.label : '${place.kind.label} · ${place.address}',
                       style: const TextStyle(color: AppColors.muted),
@@ -292,7 +292,7 @@ class _PlaceDetail extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Row(
             children: [
               Transform.rotate(
@@ -305,7 +305,7 @@ class _PlaceDetail extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('${distanceText(distance)} ${directionName(bearing)} yönünde',
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                     Text('Yürüyerek yaklaşık ${walkMinutes(distance)} dk (kuş uçuşu)',
                         style: const TextStyle(color: AppColors.muted)),
                   ],
@@ -313,7 +313,7 @@ class _PlaceDetail extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -325,7 +325,7 @@ class _PlaceDetail extends StatelessWidget {
                     color: AppColors.info, background: AppColors.infoSoft),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -387,15 +387,15 @@ class _PlaceRow extends StatelessWidget {
     return Material(
       color: selected ? AppColors.infoSoft : AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(
             color: selected ? AppColors.info : AppColors.hairline, width: selected ? 2 : 1),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Row(
             children: [
               Container(
@@ -403,7 +403,7 @@ class _PlaceRow extends StatelessWidget {
                 height: 44,
                 decoration: BoxDecoration(
                   color: place.kind.color.withAlpha(45),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 child: Icon(place.kind.icon, color: place.kind.color),
               ),

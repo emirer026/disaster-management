@@ -1,8 +1,8 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
-import 'app_state.dart';
-import 'services/api_client.dart';
-import 'services/session_store.dart';
+import 'hz/hz_firebase.dart';
+import 'theme.dart' show appFont;
 
 /// Giriş ekranının açık renkleri. Uygulamanın geri kalanı koyu temadadır.
 class _C {
@@ -30,6 +30,7 @@ ThemeData _lightTheme(BuildContext context) {
   final base = ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
+    fontFamily: appFont,
     colorScheme: ColorScheme.fromSeed(seedColor: _C.text, brightness: Brightness.light).copyWith(
       primary: _C.text,
       onPrimary: Colors.white,
@@ -71,13 +72,16 @@ ThemeData _lightTheme(BuildContext context) {
 /// "Beni hatırla" seçilirse sunucunun verdiği oturum anahtarı saklanır ve
 /// uygulama bir dahaki açılışta doğrudan ana ekrana geçer.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.onLoggedIn, this.onEmergency});
+  const LoginScreen({super.key, required this.onLoggedIn, this.onEmergency, this.onAdmin});
 
-  /// Giriş ya da kayıt başarılı olunca çalışır (kullanıcı appState'e yüklenmiştir).
+  /// Giriş ya da kayıt başarılı olunca çalışır (Firebase oturumu açılmıştır).
   final VoidCallback onLoggedIn;
 
   /// "Acil Yardım" düğmesi: giriş yapmadan acil durum ekranı.
   final VoidCallback? onEmergency;
+
+  /// "Yetkili girişi" başarılı olunca (users/{uid}.isAdmin = true) çalışır.
+  final VoidCallback? onAdmin;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -94,6 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _remember = true;
   bool _obscure = true;
   bool _busy = false;
+  bool _adminMode = false;
   String? _error;
 
   /// null: kontrol ediliyor, '': sunucu hazır, dolu: sorun metni.
@@ -107,8 +112,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _restoreForm() async {
-    final phone = await SessionStore.lastPhone();
-    final remember = await SessionStore.remember();
+    final phone = await HzFirebase.lastPhone();
+    final remember = await HzFirebase.remember();
     if (!mounted) return;
     setState(() {
       if (phone != null && _phone.text.isEmpty) _phone.text = phone;
@@ -116,10 +121,9 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
+  /// Firebase'e geçildi; ayrı sunucu kontrolü yok.
   Future<void> _checkServer() async {
-    setState(() => _server = null);
-    final problem = await Api.healthProblem();
-    if (mounted) setState(() => _server = problem ?? '');
+    if (mounted) setState(() => _server = '');
   }
 
   @override
@@ -139,21 +143,36 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      final body = <String, dynamic>{
-        'phone': _phone.text.trim(),
-        'password': _password.text,
-        'remember': _remember,
-        if (_register) 'username': _name.text.trim(),
-      };
-      final json = await Api.post(_register ? '/auth/register' : '/auth/login', body)
-          as Map<String, dynamic>;
-      final token = json['token'] as String?;
-      await SessionStore.save(phone: _phone.text.trim(), remember: _remember, token: token);
-      await appState.signIn(json, token: token);
-      if (mounted) widget.onLoggedIn();
-    } on ApiException catch (e) {
+      final user = (_register && !_adminMode)
+          ? await HzFirebase.register(
+              name: _name.text.trim(),
+              phone: _phone.text,
+              password: _password.text,
+              remember: _remember,
+            )
+          : await HzFirebase.signIn(phone: _phone.text, password: _password.text, remember: _remember);
+      final admin = await HzFirebase.ensureProfile(user);
+      if (!mounted) return;
+      if (_adminMode) {
+        if (!admin) {
+          await HzFirebase.signOut();
+          if (mounted) setState(() => _error = 'Bu hesabın yetkili izni yok.');
+          return;
+        }
+        widget.onAdmin?.call();
+      } else {
+        widget.onLoggedIn();
+      }
+    } on HzAuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
-      if (e.offline && mounted) _checkServer();
+    } on FirebaseException catch (e) {
+      if (mounted) {
+        setState(() => _error = e.code == 'permission-denied'
+            ? 'Firestore kuralları izin vermiyor. firestore.rules yayımlandı mı?'
+            : 'Firebase hatası: ${e.code}');
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -162,6 +181,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void _switchMode(bool register) {
     if (_register == register || _busy) return;
     setState(() {
+      if (register) _adminMode = false;
       _register = register;
       _error = null;
       _password2.clear();
@@ -238,7 +258,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     Center(child: Image.asset('assets/logo.png', width: 60, height: 60)),
                     const SizedBox(height: 12),
-                    const Text('Hazır',
+                    const Text('Akım',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             fontSize: 32, fontWeight: FontWeight.w800, color: _C.text, height: 1.1)),
@@ -252,6 +272,27 @@ class _LoginScreenState extends State<LoginScreen> {
                     ..._fields(),
                     const SizedBox(height: 6),
                     _rememberRow(),
+                    if (_adminMode) ...[
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFECFDF5),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFA7F3D0)),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.verified_user_outlined, size: 18, color: Color(0xFF047857)),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text('Yetkili girişi: AFAD koordinasyon hesabınla giriş yap.',
+                                  style: TextStyle(fontSize: 13.5, color: Color(0xFF065F46))),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     if (_error != null) ...[
                       const SizedBox(height: 8),
                       _errorBox(_error!),
@@ -266,6 +307,24 @@ class _LoginScreenState extends State<LoginScreen> {
                     const Text('Acil durumda giriş yapman gerekmez.',
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 13.5, color: _C.muted)),
+                    if (widget.onAdmin != null) ...[
+                      const SizedBox(height: 6),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() {
+                                    _adminMode = !_adminMode;
+                                    _register = false;
+                                    _error = null;
+                                  }),
+                          style: TextButton.styleFrom(foregroundColor: _C.text),
+                          icon: Icon(_adminMode ? Icons.arrow_back : Icons.verified_user_outlined, size: 18),
+                          label: Text(_adminMode ? 'Vatandaş girişine dön' : 'Yetkili girişi',
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                        ),
+                      ),
+                    ],
                     _serverStatus(),
                   ],
                 ),
@@ -307,15 +366,15 @@ class _LoginScreenState extends State<LoginScreen> {
     const fieldText = TextStyle(fontSize: 16, color: _C.text);
     return [
       if (_register) ...[
-        _label('Kullanıcı adı'),
+        _label('Ad soyad'),
         TextFormField(
           controller: _name,
           style: fieldText,
           textInputAction: TextInputAction.next,
           textCapitalization: TextCapitalization.words,
           autofillHints: const [AutofillHints.name],
-          decoration: const InputDecoration(hintText: 'Kullanıcı adınızı girin'),
-          validator: (v) => (v == null || v.trim().isEmpty) ? 'Kullanıcı adını yaz' : null,
+          decoration: const InputDecoration(hintText: 'Adın ve soyadın'),
+          validator: (v) => (v == null || v.trim().isEmpty) ? 'Adını yaz' : null,
         ),
         const SizedBox(height: 16),
       ],
@@ -333,7 +392,9 @@ class _LoginScreenState extends State<LoginScreen> {
         validator: (v) {
           final digits = (v ?? '').replaceAll(RegExp(r'\D'), '');
           if (digits.isEmpty) return 'Telefon numaranı yaz';
-          if (digits.length < 10 || digits.length > 12) return 'Geçerli bir telefon numarası yaz';
+          if (HzFirebase.normalizePhone(digits).length != 12) {
+            return 'Geçerli bir numara yaz (örn. 0532 123 45 67)';
+          }
           return null;
         },
       ),
@@ -486,7 +547,7 @@ class _LoginScreenState extends State<LoginScreen> {
               height: 22,
               child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
             )
-          : Text(_register ? 'Kayıt Ol' : 'Giriş Yap'),
+          : Text(_adminMode ? 'Yetkili Girişi Yap' : (_register ? 'Kayıt Ol' : 'Giriş Yap')),
     );
   }
 

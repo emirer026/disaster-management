@@ -170,7 +170,7 @@ class _SimulationScreenState extends State<SimulationScreen>
             const SizedBox(width: 12),
             Expanded(
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
                 child: LinearProgressIndicator(
                   value: (_index + 1) / _steps.length,
                   minHeight: 6,
@@ -181,9 +181,9 @@ class _SimulationScreenState extends State<SimulationScreen>
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         ClipRRect(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           child: AspectRatio(
             aspectRatio: 4 / 3,
             child: Stack(
@@ -216,7 +216,7 @@ class _SimulationScreenState extends State<SimulationScreen>
             ),
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
         Row(
           children: [
             Icon(
@@ -224,13 +224,13 @@ class _SimulationScreenState extends State<SimulationScreen>
               color: step.dont ? AppColors.emergency : AppColors.safe,
               size: 28,
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 step.title,
                 style: TextStyle(
                   fontSize: 24,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                   height: 1.15,
                   color: step.dont ? AppColors.emergency : AppColors.text,
                 ),
@@ -238,8 +238,8 @@ class _SimulationScreenState extends State<SimulationScreen>
             ),
           ],
         ),
-        const SizedBox(height: 10),
-        Text(step.text, style: const TextStyle(fontSize: 17, height: 1.5)),
+        const SizedBox(height: 12),
+        Text(step.text, style: const TextStyle(fontSize: 18, height: 1.5)),
         const SizedBox(height: 24),
         Row(
           children: [
@@ -271,7 +271,7 @@ class _SimulationScreenState extends State<SimulationScreen>
         const SizedBox(height: 12),
         const Text('Simülasyonu tamamladın',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
         const SectionTitle('Aklında kalsın'),
         const Panel(
           child: Column(
@@ -286,7 +286,7 @@ class _SimulationScreenState extends State<SimulationScreen>
         ),
         const SizedBox(height: 20),
         FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Kapat')),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         OutlinedButton(onPressed: _restart, child: const Text('Baştan izle')),
       ],
     );
@@ -450,7 +450,7 @@ class _ScenePainter extends CustomPainter {
     final paint = Paint()..color = _wood;
     c.drawRRect(
         RRect.fromRectAndRadius(
-            Rect.fromLTWH(w * 0.2, h * 0.56, w * 0.4, h * 0.035), const Radius.circular(4)),
+            Rect.fromLTWH(w * 0.2, h * 0.56, w * 0.4, h * 0.035), const Radius.circular(AppRadius.sm)),
         paint);
     c.drawRect(Rect.fromLTWH(w * 0.23, h * 0.59, w * 0.022, h * 0.21), paint);
     c.drawRect(Rect.fromLTWH(w * 0.555, h * 0.59, w * 0.022, h * 0.21), paint);
@@ -513,7 +513,7 @@ class _ScenePainter extends CustomPainter {
     c.drawRRect(
         RRect.fromRectAndRadius(
             Rect.fromCenter(center: _at(s, 0.08, 0.5), width: s.width * 0.09, height: s.height * 0.025),
-            const Radius.circular(4)),
+            const Radius.circular(AppRadius.sm)),
         Paint()..color = AppColors.emergency);
   }
 
@@ -597,7 +597,7 @@ class _ScenePainter extends CustomPainter {
       ..color = const Color(0xFF5D666D)
       ..strokeWidth = 4);
     final board = Rect.fromLTWH(w * 0.24, h * 0.14, w * 0.3, h * 0.17);
-    c.drawRRect(RRect.fromRectAndRadius(board, const Radius.circular(6)),
+    c.drawRRect(RRect.fromRectAndRadius(board, const Radius.circular(AppRadius.sm)),
         Paint()..color = AppColors.safe);
     final text = TextPainter(
       text: TextSpan(
